@@ -4,7 +4,7 @@
 
 Проект выполняется в рамках практической работы по специальности **09.02.07 «Информационные системы и программирование»** (группа **ИСП 431**, студент **Ундун С. А.**).
 
-**Текущий статус:** `День 2 завершён` — формализованы функциональные (12 FR) и нефункциональные (10 NFR) требования, построена UML-диаграмма Use Case, описаны сценарии использования и организована структура проекта.
+**Текущий статус:** `День 3 завершён` — формализованы функциональные (12 FR) и нефункциональные (10 NFR) требования, построена UML-диаграмма Use Case, подготовлен полный комплект из 10 архитектурных диаграмм (UML, IDEF0, DFD) и организована структура проекта.
 
 ---
 
@@ -59,6 +59,10 @@
 - [Спецификация требований (FR и NFR)](docs/requirements.md)
 - [Диаграмма вариантов использования (Use Case) и сценарии](docs/use-case.md)
 - [UML-диаграмма Use Case (PNG)](docs/use-case-diagram.png)
+- **Комплект диаграмм Дня 3 (`docs/diagrams/`):**
+  - UML: [class.png](docs/diagrams/class.png), [component.png](docs/diagrams/component.png), [deployment.png](docs/diagrams/deployment.png), [activity.png](docs/diagrams/activity.png), [state-machine.png](docs/diagrams/state-machine.png), [communication.png](docs/diagrams/communication.png)
+  - IDEF0: [idef0-a-0.png](docs/diagrams/idef0-a-0.png), [idef0-a0.png](docs/diagrams/idef0-a0.png)
+  - DFD: [dfd-level-0.png](docs/diagrams/dfd-level-0.png), [dfd-level-1.png](docs/diagrams/dfd-level-1.png)
 
 ---
 
@@ -68,6 +72,7 @@
 vetcare-clinic/
 ├── docs/                           # Проектная документация и диаграммы
 │   ├── assets/                     # Графические материалы для отчётов
+│   ├── diagrams/                   # Комплект из 10 диаграмм (UML, IDEF0, DFD)
 │   ├── requirements.md             # Функциональные (FR) и нефункциональные (NFR) требования
 │   ├── use-case.md                 # Сценарии вариантов использования
 │   └── use-case-diagram.png        # UML-диаграмма Use Case
@@ -96,4 +101,5 @@ vetcare-clinic/
 
 - [x] **День 1:** Концепция проекта, анализ предметной области, роли, MVP и настройка Git.
 - [x] **День 2:** Формализация FR/NFR, диаграмма Use Case, сценарии и структура проекта.
-- [ ] **День 3+:** Проектирование схемы БД, реализация модулей и тестирование.
+- [x] **День 3:** Комплексное проектирование (UML: классы, компоненты, развёртывание, деятельность, состояния, кооперация; IDEF0 A-0/A0; DFD 0/1).
+- [ ] **День 4+:** Проектирование схемы БД, реализация модулей и тестирование.
