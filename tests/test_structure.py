@@ -47,3 +47,25 @@ def test_day8_testing_documentation_exists() -> None:
         path = testing_dir / filename
         assert path.is_file(), f"Missing testing doc: {filename}"
         assert path.stat().st_size > 500, f"Testing doc seems empty: {filename}"
+
+
+def test_day9_manual_testing_artifacts_exist() -> None:
+    """Проверяет наличие результатов ручного тестирования, баг-репортов и скриншотов (День 9)."""
+    testing_dir = Path(__file__).resolve().parent.parent / "docs" / "testing"
+    for filename in ("TEST_EXECUTION_REPORT.md", "BUG_REPORTS.md"):
+        path = testing_dir / filename
+        assert path.is_file(), f"Missing Day 9 testing doc: {filename}"
+        assert path.stat().st_size > 500, f"Day 9 testing doc seems empty: {filename}"
+
+    screenshots_dir = testing_dir / "screenshots"
+    assert screenshots_dir.is_dir(), "Missing docs/testing/screenshots/ directory"
+    for img_name in (
+        "01_app_demo_run.png",
+        "02_manual_cli_tc_run.png",
+        "03_bugs_reproduction.png",
+        "04_code_diff_fixes.png",
+        "05_retest_and_pytest_pass.png",
+    ):
+        img_path = screenshots_dir / img_name
+        assert img_path.is_file(), f"Missing screenshot: {img_name}"
+        assert img_path.stat().st_size > 5_000, f"Screenshot seems empty: {img_name}"
