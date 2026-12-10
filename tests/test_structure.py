@@ -109,3 +109,12 @@ def test_day12_quality_metrics_docs_exist() -> None:
         path = metrics_dir / filename
         assert path.is_file(), f"Missing Day 12 metrics doc: {filename}"
         assert path.stat().st_size > 400, f"Day 12 metrics doc seems empty: {filename}"
+
+
+def test_day13_release_and_git_docs_exist() -> None:
+    """Проверяет наличие документации ветвления и релиза v1.0.0 (День 13)."""
+    root = Path(__file__).resolve().parent.parent
+    assert (root / "CHANGELOG.md").is_file()
+    assert (root / "docs" / "GIT_WORKFLOW.md").is_file()
+    assert (root / "docs" / "RELEASE_NOTES.md").is_file()
+    assert 'version = "1.0.0"' in (root / "pyproject.toml").read_text(encoding="utf-8")

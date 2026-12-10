@@ -4,7 +4,7 @@
 
 Проект выполняется в рамках практической работы по специальности **09.02.07 «Информационные системы и программирование»** (группа **ИСП 431**, студент **Ундун С. А.**).
 
-**Текущий статус:** `День 12 завершён` — проведена количественная и качественная оценка ПО по 12 метрикам в `docs/metrics/` (`LOC = 2045`, $L_{avg} = 13.47$, $CC_{max} = 8$, `DRE = 100%`, `DD = 2.44/1000 LOC`, замеры производительности `< 0.35 с` в ядре и оценка UX CLI); реализована рекомендация по тестам `AuthService` (`70% -> 100%`), общее покрытие выросло до `89%` (`73/73 passed`).
+**Текущий статус:** `Релиз v1.0.0 (День 13 завершён)` — организована стратегия ветвления **Git Flow** (`main`, `develop`, `feature/*`, `release/1.0.0`), выполнен Pull Request `#1` с Code Review, разрешён конфликт слияния, подготовлены `CHANGELOG.md`, `GIT_WORKFLOW.md`, `RELEASE_NOTES.md`, создан аннотированный тег `v1.0.0` и опубликован GitHub Release (`75/75 passed`, `Ruff = 0`).
 
 ---
 
@@ -61,6 +61,10 @@
   - [Чек-лист инспекции (`CODE_REVIEW_CHECKLIST.md` — 30 пунктов)](docs/CODE_REVIEW_CHECKLIST.md)
   - [Отчёт об инспекции и статическом анализе (`CODE_REVIEW_REPORT.md`)](docs/CODE_REVIEW_REPORT.md)
   - [Отчёт о рефакторинге (`REFACTORING_REPORT.md`)](docs/REFACTORING_REPORT.md)
+- **Управление версиями и релиз v1.0.0 (День 13):**
+  - [Регламент ветвления Git Flow (`docs/GIT_WORKFLOW.md`)](docs/GIT_WORKFLOW.md)
+  - [История изменений (`CHANGELOG.md`)](CHANGELOG.md)
+  - [Примечания к релизу и локальный запуск (`docs/RELEASE_NOTES.md`)](docs/RELEASE_NOTES.md)
 - **Оценка качества ПО по метрикам Дня 12 (`docs/metrics/`):**
   - [План метрик (`METRICS_PLAN.md` — 12 метрик)](docs/metrics/METRICS_PLAN.md)
   - [Метрики кода и сложность (`CODE_METRICS.md`)](docs/metrics/CODE_METRICS.md)
@@ -121,8 +125,9 @@ vetcare-clinic/
 │       ├── static/                 # CSS-стили и ассеты
 │       ├── app.py                  # Фасад интеграции VetCareApp (DI + Session Context)
 │       └── main.py                 # Единая точка входа (--demo / --interactive)
-├── tests/                          # Автоматические и модульные тесты (pytest: 73 passed, coverage: 89%)
+├── tests/                          # Автоматические и модульные тесты (pytest: 75 passed, coverage: 89%)
 ├── .gitignore
+├── CHANGELOG.md                    # Журнал изменений релиза v1.0.0
 ├── LICENSE
 ├── pyproject.toml
 ├── requirements.txt
@@ -145,14 +150,16 @@ vetcare-clinic/
 - [x] **День 10:** Настройка автоматического тестирования (`pytest` + `pytest-cov`), `30` новых unit-тестов (`69/69 passed`), анализ покрытия (`87.9%` statements, `71.1%` branches, `90.2%` functions) и CI в GitHub Actions (проверен на успех и падение).
 - [x] **День 11:** Инспекция исходного кода (чек-лист 30 пунктов), статический анализ `Ruff` (`63 -> 0` замечаний), рефакторинг (`Extract Method`, удаление дубликатов, константы, `StrEnum`) и проверка (`70/70 passed`).
 - [x] **День 12:** Оценка качества ПО по 12 метрикам (AST/Маккейб, тестирование, 5 замеров производительности, UX CLI) и повышение покрытия `AuthService` до `100%` (`89%` по проекту, `73/73 passed`).
-- [ ] **День 13:** Управление версиями, стратегии ветвления, разрешение конфликтов и подготовка релиза v1.0.
+- [x] **День 13:** Стратегия ветвления Git Flow (`GIT_WORKFLOW.md`), функциональные ветки, Pull Request `#1`, разрешение конфликта слияния, `CHANGELOG.md`, тег и GitHub Release `v1.0.0` (`75/75 passed`).
+- [ ] **День 14:** Разработка пользовательской документации и руководства по запуску.
 
 ---
 
-## Быстрый запуск (День 12)
+## Быстрый запуск (Релиз v1.0.0)
 
 ```bash
+python src/vetcare/main.py --version                           # Вывод версии: VetCare 1.0.0
 python -m ruff check src tests config                       # Статический анализ (0 замечаний)
 python src/vetcare/main.py                                    # Сквозной прогон 5 сценариев (--demo)
-python -m pytest -v --cov=src/vetcare --cov-branch            # Все 73 теста + отчёт о покрытии (89%)
+python -m pytest -v --cov=src/vetcare --cov-branch            # Все 75 тестов + отчёт о покрытии (89%)
 ```

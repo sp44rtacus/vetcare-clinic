@@ -24,6 +24,7 @@ from vetcare.infrastructure.logger import close_logging, get_logger  # noqa: E40
 
 logger = get_logger("vetcare.main")
 
+APP_VERSION = "1.0.0"
 DEFAULT_CLI_BREED = "Без породы"
 DEFAULT_CLI_BIRTH_DATE = date(2023, 1, 1)
 DEFAULT_CLI_SERVICE_ID = "srv_primary"
@@ -329,6 +330,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--demo", action="store_true", help="Запуск сквозной демонстрации (по умолчанию)"
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"VetCare {APP_VERSION}",
+        help="Вывести версию приложения и выйти",
     )
     args = parser.parse_args(argv)
 
