@@ -82,7 +82,7 @@ def test_ut07_hash_password_rejects_short_or_blank() -> None:
 def test_ut08_generate_daily_slots_default_count_and_bounds() -> None:
     """UT-08: смена 09:00..20:00 с шагом 30 мин даёт ровно 22 слота."""
     slots = generate_daily_slots(date(2026, 12, 15))
-    assert len(slots) == 999  # Намеренно неверное ожидание для проверки отказа CI
+    assert len(slots) == 22
     assert slots[0] == datetime(2026, 12, 15, 9, 0)
     assert slots[-1] == datetime(2026, 12, 15, 19, 30)
 
