@@ -1,6 +1,6 @@
 """Сервис регистрации, аутентификации и проверки ролевых прав (RBAC)."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import re
 import uuid
 
@@ -67,8 +67,13 @@ class AuthService:
         self._users_by_email[user.email] = user
         return user
 
-    def authenticate(self, email: str, password: str) -> AuthSession:
-        """Проверяет учётные данные и возвращает активную сессию."""
+    def authenticate(
+        self,
+        email: str,
+        password: str,
+        ttl_minutes: int = 120,
+    ) -> AuthSession:
+        """Проверяет учётные данные и возвращает активную сессию с TTL."""
         normalized_email = email.strip().lower()
         user = self._users_by_email.get(normalized_email)
         if user is None:
@@ -76,20 +81,39 @@ class AuthService:
         if not verify_password(password, user.password_hash, user.password_salt, self._iterations):
             raise AuthenticationError("Неверный пароль.")
 
+        now = datetime.now(timezone.utc)
         session = AuthSession(
             token=generate_session_token(),
             user_id=user.id,
             role=user.role,
-            created_at=datetime.now(timezone.utc),
+            created_at=now,
+            expires_at=now + timedelta(minutes=ttl_minutes),
         )
         self._sessions[session.token] = session
         return session
+
+    def is_session_valid(self, token: str, now: datetime | None = None) -> bool:
+        """Проверяет активность и срок действия сессии."""
+        session = self._sessions.get(token)
+        if session is None:
+            return False
+        if session.expires_at is None:
+            return True
+        ref_now = now or datetime.now(timezone.utc)
+        return ref_now < session.expires_at
+
+    def logout(self, token: str) -> None:
+        """Завершает сессию пользователя, удаляя её из реестра."""
+        self._sessions.pop(token, None)
 
     def get_session(self, token: str) -> AuthSession:
         """Возвращает активную сессию по токену."""
         session = self._sessions.get(token)
         if session is None:
             raise AuthenticationError("Сессия недействительна или не найдена.")
+        if not self.is_session_valid(token):
+            self._sessions.pop(token, None)
+            raise AuthenticationError("Срок действия сессии истёк.")
         return session
 
     def require_role(self, token: str, allowed_roles: set[UserRole]) -> AuthSession:
@@ -107,3 +131,15 @@ class AuthService:
         if user is None:
             raise NotFoundError(f"Пользователь {user_id} не найден.")
         return user
+
+    def get_user_by_email(self, email: str) -> User:
+        """Возвращает пользователя по email."""
+        normalized = email.strip().lower()
+        user = self._users_by_email.get(normalized)
+        if user is None:
+            raise NotFoundError(f"Пользователь с email {normalized} не найден.")
+        return user
+
+    def list_users_by_role(self, role: UserRole) -> list[User]:
+        """Возвращает список пользователей указанной роли."""
+        return [u for u in self._users_by_id.values() if u.role == role]

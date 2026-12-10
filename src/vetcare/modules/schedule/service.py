@@ -10,6 +10,7 @@ from vetcare.domain.entities import (
     Appointment,
     AppointmentStatus,
     MedicalRecord,
+    ServiceItem,
     UserRole,
 )
 from vetcare.domain.exceptions import (
@@ -17,6 +18,7 @@ from vetcare.domain.exceptions import (
     NotFoundError,
     PermissionDeniedError,
     SlotConflictError,
+    ValidationError,
 )
 from vetcare.modules.auth.service import AuthService
 from vetcare.modules.emkp.service import EmkpService
@@ -40,6 +42,28 @@ class ScheduleService:
         self._end_hour = end_hour
         self._slot_minutes = slot_minutes
         self._appointments: dict[str, Appointment] = {}
+        self._services: dict[str, ServiceItem] = {}
+
+    def register_service(self, service: ServiceItem, actor_role: UserRole = UserRole.ADMIN) -> ServiceItem:
+        """Добавляет или обновляет услугу в справочнике клиники (только Администратор)."""
+        if actor_role != UserRole.ADMIN:
+            raise PermissionDeniedError("Управлять справочником услуг может только Администратор.")
+        if service.price <= 0 or service.duration_min <= 0:
+            raise ValidationError("Стоимость и длительность услуги должны быть положительными.")
+        self._services[service.id] = service
+        return service
+
+    def list_services(self, only_active: bool = True) -> list[ServiceItem]:
+        """Возвращает список услуг клиники."""
+        items = list(self._services.values())
+        return [s for s in items if s.is_active] if only_active else items
+
+    def get_service(self, service_id: str) -> ServiceItem:
+        """Возвращает услугу по идентификатору."""
+        item = self._services.get(service_id)
+        if item is None:
+            raise NotFoundError(f"Услуга {service_id} не найдена в справочнике.")
+        return item
 
     def get_appointment(self, appointment_id: str) -> Appointment:
         """Возвращает запись на приём по ID."""
@@ -112,6 +136,8 @@ class ScheduleService:
         vet = self._auth.get_user(vet_id)
         if vet.role != UserRole.VET:
             raise NotFoundError(f"Пользователь {vet_id} не является ветеринарным врачом.")
+        if self._services and service_id not in self._services:
+            raise NotFoundError(f"Услуга {service_id} не найдена в справочнике клиники.")
 
         self._ensure_slot_free(vet_id, scheduled_at)
         appt = Appointment(
@@ -203,3 +229,25 @@ class ScheduleService:
         )
         completed = self._transition(appt, AppointmentStatus.COMPLETED)
         return completed, record
+
+    def mark_no_show(self, appointment_id: str, actor_role: UserRole) -> Appointment:
+        """Фиксирует неявку клиента на подтверждённый приём (Администратор или Врач)."""
+        if actor_role not in (UserRole.ADMIN, UserRole.VET):
+            raise PermissionDeniedError("Отметить неявку может только персонал клиники.")
+        return self._transition(self.get_appointment(appointment_id), AppointmentStatus.NO_SHOW)
+
+    def list_appointments(
+        self,
+        vet_id: str | None = None,
+        target_date: date | None = None,
+        status: AppointmentStatus | None = None,
+    ) -> list[Appointment]:
+        """Возвращает отфильтрованный список записей на приём, отсортированный по времени."""
+        result = [
+            appt
+            for appt in self._appointments.values()
+            if (vet_id is None or appt.vet_id == vet_id)
+            and (target_date is None or appt.scheduled_at.date() == target_date)
+            and (status is None or appt.status == status)
+        ]
+        return sorted(result, key=lambda item: item.scheduled_at)

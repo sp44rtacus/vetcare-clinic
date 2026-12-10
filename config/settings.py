@@ -21,6 +21,12 @@ class AppConfig:
     work_start_hour: int = int(os.getenv("VETCARE_WORK_START_HOUR", "9"))
     work_end_hour: int = int(os.getenv("VETCARE_WORK_END_HOUR", "20"))
     pbkdf2_iterations: int = int(os.getenv("VETCARE_PBKDF2_ITERATIONS", "100000"))
+    session_ttl_minutes: int = int(os.getenv("VETCARE_SESSION_TTL_MINUTES", "120"))
 
 
-DEFAULT_CONFIG = AppConfig()
+def load_config() -> AppConfig:
+    """Возвращает экземпляр конфигурации приложения."""
+    return AppConfig()
+
+
+DEFAULT_CONFIG = load_config()

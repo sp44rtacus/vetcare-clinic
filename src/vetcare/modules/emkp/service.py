@@ -88,6 +88,39 @@ class EmkpService:
         self._pets[pet_id] = updated
         return updated
 
+    def update_pet_info(
+        self,
+        pet_id: str,
+        actor_id: str,
+        actor_role: UserRole,
+        weight_kg: float | None = None,
+        allergies: str | None = None,
+        breed: str | None = None,
+    ) -> PetCard:
+        """Обновляет анкетные данные питомца (вес, порода, аллергии) с проверкой прав."""
+        pet = self.get_pet(pet_id)
+        if actor_role == UserRole.GUEST:
+            raise PermissionDeniedError("Доступ запрещён для роли Гость.")
+        if actor_role == UserRole.OWNER and pet.owner_id != actor_id:
+            raise PermissionDeniedError("Нельзя редактировать карту чужого питомца.")
+
+        target_weight = pet.weight_kg if weight_kg is None else round(weight_kg, 2)
+        target_breed = pet.breed if breed is None else breed.strip()
+        target_allergies = pet.allergies if allergies is None else allergies.strip()
+        validate_pet_input(pet.name, pet.species, pet.birth_date, target_weight)
+        updated = replace(
+            pet,
+            weight_kg=target_weight,
+            breed=target_breed,
+            allergies=target_allergies,
+        )
+        self._pets[pet_id] = updated
+        return updated
+
+    def list_pets_by_owner(self, owner_id: str) -> list[PetCard]:
+        """Возвращает список электронных карт питомцев указанного владельца."""
+        return [pet for pet in self._pets.values() if pet.owner_id == owner_id]
+
     def search_pets(self, query: str, actor_role: UserRole) -> list[PetCard]:
         """Ищет карты питомцев по кличке или виду (для врача и администратора)."""
         if actor_role not in (UserRole.VET, UserRole.ADMIN):
@@ -185,3 +218,22 @@ class EmkpService:
             if v.pet_id == pet_id
         ]
         return {"pet": pet, "medical_records": records, "vaccinations": vaccinations}
+
+    def get_upcoming_vaccinations(
+        self,
+        owner_id: str | None = None,
+        today: date | None = None,
+        warn_days: int = 14,
+    ) -> list[dict]:
+        """Возвращает прививки со статусом soon или overdue для напоминаний."""
+        alerts: list[dict] = []
+        for vac in self._vaccinations.values():
+            pet = self._pets.get(vac.pet_id)
+            if pet is None:
+                continue
+            if owner_id is not None and pet.owner_id != owner_id:
+                continue
+            status = get_vaccination_status(vac.next_due_date, today=today, warn_days=warn_days)
+            if status in ("soon", "overdue"):
+                alerts.append({"pet": pet, "vaccination": vac, "due_status": status})
+        return alerts

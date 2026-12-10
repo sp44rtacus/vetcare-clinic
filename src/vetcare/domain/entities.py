@@ -75,6 +75,7 @@ class AuthSession:
     user_id: str
     role: UserRole
     created_at: datetime
+    expires_at: datetime | None = None
 
 
 @dataclass(frozen=True)
