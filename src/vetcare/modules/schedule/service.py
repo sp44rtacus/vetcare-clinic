@@ -1,8 +1,8 @@
 """Сервис онлайн-записи, контроля накладок и управления статусами приёмов."""
 
+import uuid
 from dataclasses import replace
 from datetime import date, datetime
-import uuid
 
 from vetcare.domain.entities import (
     ACTIVE_SLOT_STATUSES,
@@ -30,7 +30,6 @@ from vetcare.modules.schedule.slots import (
     is_valid_slot,
 )
 
-
 logger = get_logger("vetcare.schedule")
 
 
@@ -53,7 +52,9 @@ class ScheduleService:
         self._appointments: dict[str, Appointment] = {}
         self._services: dict[str, ServiceItem] = {}
 
-    def register_service(self, service: ServiceItem, actor_role: UserRole = UserRole.ADMIN) -> ServiceItem:
+    def register_service(
+        self, service: ServiceItem, actor_role: UserRole = UserRole.ADMIN
+    ) -> ServiceItem:
         """Добавляет или обновляет услугу в справочнике клиники (только Администратор)."""
         if actor_role != UserRole.ADMIN:
             raise PermissionDeniedError("Управлять справочником услуг может только Администратор.")
@@ -110,7 +111,8 @@ class ScheduleService:
             logger.warning("Invalid slot time requested: %s", scheduled_at.isoformat())
             raise ValidationError(
                 f"Время {scheduled_at.strftime('%H:%M')} вне рабочего графика клиники "
-                f"({self._start_hour:02d}:00–{self._end_hour:02d}:00, шаг {self._slot_minutes} мин)."
+                f"({self._start_hour:02d}:00–{self._end_hour:02d}:00, "
+                f"шаг {self._slot_minutes} мин)."
             )
 
     def _ensure_slot_free(self, vet_id: str, scheduled_at: datetime, exclude_id: str = "") -> None:
@@ -123,7 +125,9 @@ class ScheduleService:
                 and appt.scheduled_at == scheduled_at
                 and appt.status in ACTIVE_SLOT_STATUSES
             ):
-                logger.warning("Slot conflict detected: vet_id=%s at=%s", vet_id, scheduled_at.isoformat())
+                logger.warning(
+                    "Slot conflict detected: vet_id=%s at=%s", vet_id, scheduled_at.isoformat()
+                )
                 raise SlotConflictError(
                     f"Слот {scheduled_at.strftime('%Y-%m-%d %H:%M')} у врача уже занят."
                 )
@@ -137,7 +141,12 @@ class ScheduleService:
             )
         updated = replace(appt, status=target_status)
         self._appointments[appt.id] = updated
-        logger.info("Appointment status changed: id=%s %s -> %s", appt.id, appt.status.value, target_status.value)
+        logger.info(
+            "Appointment status changed: id=%s %s -> %s",
+            appt.id,
+            appt.status.value,
+            target_status.value,
+        )
         return updated
 
     def book_appointment(
@@ -152,7 +161,9 @@ class ScheduleService:
     ) -> Appointment:
         """Создаёт запись на приём со статусом PENDING после проверки прав и слота."""
         if actor_role not in (UserRole.OWNER, UserRole.ADMIN):
-            raise PermissionDeniedError("Запись на приём доступна только Владельцу или Администратору.")
+            raise PermissionDeniedError(
+                "Запись на приём доступна только Владельцу или Администратору."
+            )
 
         pet = self._emkp.get_pet(pet_id)
         if actor_role == UserRole.OWNER and pet.owner_id != actor_id:
@@ -177,7 +188,13 @@ class ScheduleService:
             notes=clean_notes,
         )
         self._appointments[appt.id] = appt
-        logger.info("Appointment booked: id=%s pet_id=%s vet_id=%s at=%s", appt.id, pet_id, vet_id, scheduled_at.isoformat())
+        logger.info(
+            "Appointment booked: id=%s pet_id=%s vet_id=%s at=%s",
+            appt.id,
+            pet_id,
+            vet_id,
+            scheduled_at.isoformat(),
+        )
         return appt
 
     def confirm_appointment(self, appointment_id: str, actor_role: UserRole) -> Appointment:
@@ -197,7 +214,9 @@ class ScheduleService:
             raise PermissionDeniedError("Переносить запись может только Администратор.")
         appt = self.get_appointment(appointment_id)
         if appt.status != AppointmentStatus.CONFIRMED:
-            raise InvalidStatusTransitionError("Перенос доступен только для подтверждённых записей.")
+            raise InvalidStatusTransitionError(
+                "Перенос доступен только для подтверждённых записей."
+            )
         self._ensure_slot_valid(new_dt)
         self._ensure_slot_free(appt.vet_id, new_dt, exclude_id=appt.id)
         updated = replace(appt, scheduled_at=new_dt)
@@ -220,13 +239,20 @@ class ScheduleService:
                 raise PermissionDeniedError("Владелец может отменять только свои записи.")
         return self._transition(appt, AppointmentStatus.CANCELLED)
 
-    def start_visit(self, appointment_id: str, vet_id: str, actor_role: UserRole) -> Appointment:
-        """Начинает приём пациента (только назначенный Ветеринарный врач)."""
+    def _require_assigned_vet(
+        self, appointment_id: str, vet_id: str, actor_role: UserRole
+    ) -> Appointment:
+        """Проверяет, что операцию выполняет назначенный на приём врач."""
         if actor_role != UserRole.VET:
-            raise PermissionDeniedError("Начать приём может только Ветеринарный врач.")
+            raise PermissionDeniedError("Действие с приёмом доступно только Ветеринарному врачу.")
         appt = self.get_appointment(appointment_id)
         if appt.vet_id != vet_id:
-            raise PermissionDeniedError("Врач может начать только назначенный ему приём.")
+            raise PermissionDeniedError("Врач может работать только с назначенным ему приёмом.")
+        return appt
+
+    def start_visit(self, appointment_id: str, vet_id: str, actor_role: UserRole) -> Appointment:
+        """Начинает приём пациента (только назначенный Ветеринарный врач)."""
+        appt = self._require_assigned_vet(appointment_id, vet_id, actor_role)
         return self._transition(appt, AppointmentStatus.IN_PROGRESS)
 
     def complete_visit(
@@ -239,13 +265,11 @@ class ScheduleService:
         prescriptions: str,
     ) -> tuple[Appointment, MedicalRecord]:
         """Фиксирует протокол осмотра через EmkpService и переводит визит в COMPLETED."""
-        if actor_role != UserRole.VET:
-            raise PermissionDeniedError("Завершить приём и сохранить протокол может только Ветеринарный врач.")
-        appt = self.get_appointment(appointment_id)
-        if appt.vet_id != vet_id:
-            raise PermissionDeniedError("Врач не может завершить чужой приём.")
+        appt = self._require_assigned_vet(appointment_id, vet_id, actor_role)
         if appt.status != AppointmentStatus.IN_PROGRESS:
-            raise InvalidStatusTransitionError("Завершить можно только приём в статусе IN_PROGRESS.")
+            raise InvalidStatusTransitionError(
+                "Завершить можно только приём в статусе IN_PROGRESS."
+            )
 
         record = self._emkp.add_medical_record(
             appointment_id=appt.id,

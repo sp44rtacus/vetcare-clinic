@@ -1,11 +1,10 @@
 """Единая система логирования VetCare с фильтрацией конфиденциальных данных."""
 
 import logging
-from pathlib import Path
 import re
+from pathlib import Path
 
 from vetcare.domain.exceptions import StorageError
-
 
 _KV_SECRET_PATTERN = re.compile(
     r"(?i)\b(password|passwd|pwd|token|secret|jwt|salt|password_hash|api_key)\b"

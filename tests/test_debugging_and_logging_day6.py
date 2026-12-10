@@ -2,6 +2,7 @@
 
 from datetime import date, datetime
 from pathlib import Path
+
 import pytest
 
 from config.settings import AppConfig
@@ -30,7 +31,7 @@ def test_bug_002_nan_inf_bool_weight_and_interval_rejected(tmp_path: Path) -> No
     """BUG-002: NaN, Inf и bool в весе питомца и интервале прививки отклоняются."""
     cfg = AppConfig(pbkdf2_iterations=10_000, log_file=tmp_path / "app.log")
     app = VetCareApp(config=cfg)
-    owner = app.register_owner("Анна", "anna@mail.ru", "+79001112233", "pass123")
+    app.register_owner("Анна", "anna@mail.ru", "+79001112233", "pass123")
     app.login("anna@mail.ru", "pass123")
 
     for bad_weight in (float("nan"), float("inf"), float("-inf"), True):

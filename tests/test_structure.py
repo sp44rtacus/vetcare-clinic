@@ -72,7 +72,7 @@ def test_day9_manual_testing_artifacts_exist() -> None:
 
 
 def test_day10_automated_testing_and_ci_exist() -> None:
-    """Проверяет наличие отчётов автоматического тестирования, CI-конфига и unit-тестов (День 10)."""
+    """Проверяет наличие отчётов автоматизации, CI-конфига и unit-тестов (День 10)."""
     root = Path(__file__).resolve().parent.parent
     testing_dir = root / "docs" / "testing"
     assert (root / ".github" / "workflows" / "tests.yml").is_file()
@@ -81,3 +81,16 @@ def test_day10_automated_testing_and_ci_exist() -> None:
         path = testing_dir / filename
         assert path.is_file(), f"Missing Day 10 testing doc: {filename}"
         assert path.stat().st_size > 500, f"Day 10 testing doc seems empty: {filename}"
+
+
+def test_day11_code_review_and_refactoring_docs_exist() -> None:
+    """Проверяет наличие чек-листа и отчётов инспекции/рефакторинга (День 11)."""
+    docs_dir = Path(__file__).resolve().parent.parent / "docs"
+    for filename in (
+        "CODE_REVIEW_CHECKLIST.md",
+        "CODE_REVIEW_REPORT.md",
+        "REFACTORING_REPORT.md",
+    ):
+        path = docs_dir / filename
+        assert path.is_file(), f"Missing Day 11 doc: {filename}"
+        assert path.stat().st_size > 500, f"Day 11 doc seems empty: {filename}"

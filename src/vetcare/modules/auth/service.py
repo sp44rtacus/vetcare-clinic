@@ -1,7 +1,7 @@
 """Сервис регистрации, аутентификации и проверки ролевых прав (RBAC)."""
 
-from datetime import datetime, timedelta, timezone
 import uuid
+from datetime import UTC, datetime, timedelta
 
 from vetcare.domain.entities import AuthSession, User, UserRole
 from vetcare.domain.exceptions import (
@@ -22,6 +22,10 @@ from vetcare.modules.auth.security import (
     verify_password,
 )
 
+DEFAULT_PBKDF2_ITERATIONS = 100_000
+DEFAULT_SESSION_TTL_MINUTES = 120
+MIN_FULL_NAME_LEN = 2
+MAX_FULL_NAME_LEN = 100
 
 logger = get_logger("vetcare.auth")
 
@@ -29,7 +33,7 @@ logger = get_logger("vetcare.auth")
 class AuthService:
     """Управляет учётными записями пользователей, входом и сессиями RBAC."""
 
-    def __init__(self, iterations: int = 100_000) -> None:
+    def __init__(self, iterations: int = DEFAULT_PBKDF2_ITERATIONS) -> None:
         self._iterations = iterations
         self._users_by_id: dict[str, User] = {}
         self._users_by_email: dict[str, User] = {}
@@ -49,7 +53,9 @@ class AuthService:
             raise PermissionDeniedError(
                 "Создавать учётные записи врачей и администраторов может только Администратор."
             )
-        clean_name = require_non_empty_string(full_name, "ФИО", min_len=2, max_len=100)
+        clean_name = require_non_empty_string(
+            full_name, "ФИО", min_len=MIN_FULL_NAME_LEN, max_len=MAX_FULL_NAME_LEN
+        )
         clean_phone = validate_phone_number(phone)
         normalized_email = validate_email_address(email)
         if normalized_email in self._users_by_email:
@@ -75,7 +81,7 @@ class AuthService:
         self,
         email: str,
         password: str,
-        ttl_minutes: int = 120,
+        ttl_minutes: int = DEFAULT_SESSION_TTL_MINUTES,
     ) -> AuthSession:
         """Проверяет учётные данные и возвращает активную сессию с TTL."""
         normalized_email = validate_email_address(email)
@@ -89,7 +95,7 @@ class AuthService:
             logger.warning("Invalid password attempt for user_id=%s", user.id)
             raise AuthenticationError("Неверный пароль.")
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         session = AuthSession(
             token=generate_session_token(),
             user_id=user.id,
@@ -109,7 +115,7 @@ class AuthService:
             return False
         if session.expires_at is None:
             return True
-        ref_now = now or datetime.now(timezone.utc)
+        ref_now = now or datetime.now(UTC)
         return ref_now < session.expires_at
 
     def logout(self, token: str) -> None:

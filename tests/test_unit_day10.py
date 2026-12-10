@@ -1,6 +1,7 @@
 """Изолированные модульные (Unit) тесты ключевых функций системы VetCare (День 10)."""
 
 from datetime import date, datetime
+
 import pytest
 
 from vetcare.domain.exceptions import ValidationError
@@ -115,7 +116,10 @@ def test_ut10_is_valid_slot_boundaries(dt: datetime, expected: bool) -> None:
 def test_ut11_calculate_next_due_date_standard_and_error() -> None:
     """UT-11: расчёт следующей даты ревакцинации (+365 дней) и запрет невалидного интервала."""
     assert calculate_next_due_date(date(2026, 12, 1), interval_days=365) == date(2027, 12, 1)
-    assert calculate_next_due_date(date(2026, 12, 1), interval_days=30, birth_date=date(2025, 1, 1)) == date(2026, 12, 31)
+    assert (
+        calculate_next_due_date(date(2026, 12, 1), interval_days=30, birth_date=date(2025, 1, 1))
+        == date(2026, 12, 31)
+    )
     with pytest.raises(ValidationError):
         calculate_next_due_date(date(2026, 12, 1), interval_days=0)
 
