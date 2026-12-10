@@ -1,4 +1,4 @@
-"""Базовая проверка структуры проекта и комплекта диаграмм (Дни 2–3)."""
+"""Базовая проверка структуры проекта, диаграмм и тестовой документации."""
 
 from pathlib import Path
 
@@ -7,6 +7,7 @@ def test_project_documentation_exists() -> None:
     """Проверяет наличие ключевых файлов документации и исходной структуры."""
     root = Path(__file__).resolve().parent.parent
     assert (root / "README.md").is_file()
+    assert (root / "docs" / "CODING_STANDARDS.md").is_file()
     assert (root / "docs" / "requirements.md").is_file()
     assert (root / "docs" / "use-case.md").is_file()
     assert (root / "docs" / "use-case-diagram.png").is_file()
@@ -32,3 +33,17 @@ def test_day3_diagrams_suite_complete() -> None:
         path = diagrams_dir / filename
         assert path.is_file(), f"Missing diagram: {filename}"
         assert path.stat().st_size > 10_000, f"Diagram seems empty: {filename}"
+
+
+def test_day8_testing_documentation_exists() -> None:
+    """Проверяет наличие комплекта тестовой документации в docs/testing/ (День 8)."""
+    testing_dir = Path(__file__).resolve().parent.parent / "docs" / "testing"
+    for filename in (
+        "TEST_STRATEGY.md",
+        "TEST_SCENARIOS.md",
+        "TEST_CASES.md",
+        "TRACEABILITY_MATRIX.md",
+    ):
+        path = testing_dir / filename
+        assert path.is_file(), f"Missing testing doc: {filename}"
+        assert path.stat().st_size > 500, f"Testing doc seems empty: {filename}"

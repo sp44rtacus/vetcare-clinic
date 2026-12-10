@@ -4,7 +4,7 @@
 
 Проект выполняется в рамках практической работы по специальности **09.02.07 «Информационные системы и программирование»** (группа **ИСП 431**, студент **Ундун С. А.**).
 
-**Текущий статус:** `День 7 завершён` — реализована трёхуровневая иерархия исключений `VetCareError` (`exceptions.py`), централизованная валидация (`validators.py`), изоляция ошибок в CLI и освобождение ресурсов в `finally`; обновлены UML-диаграммы; 31/31 тестов пройдены.
+**Текущий статус:** `День 8 завершён` — разработана тестовая документация в `docs/testing/` (`TEST_STRATEGY.md`, `12` тестовых сценариев, `18` воспроизводимых тест-кейсов, матрица трассируемости и оценка покрытия `83.3%`); 32/32 тестов пройдены.
 
 ---
 
@@ -60,6 +60,11 @@
 - [Спецификация требований (FR и NFR)](docs/requirements.md)
 - [Диаграмма вариантов использования (Use Case) и сценарии](docs/use-case.md)
 - [UML-диаграмма Use Case (PNG)](docs/use-case-diagram.png)
+- **Тестовая документация Дня 8 (`docs/testing/`):**
+  - [Стратегия тестирования (`TEST_STRATEGY.md`)](docs/testing/TEST_STRATEGY.md)
+  - [Тестовые сценарии (`TEST_SCENARIOS.md` — 12 сценариев)](docs/testing/TEST_SCENARIOS.md)
+  - [Тест-кейсы (`TEST_CASES.md` — 18 кейсов)](docs/testing/TEST_CASES.md)
+  - [Матрица трассируемости и покрытие (`TRACEABILITY_MATRIX.md`)](docs/testing/TRACEABILITY_MATRIX.md)
 - **Комплект диаграмм Дня 3 (`docs/diagrams/`):**
   - UML: [class.png](docs/diagrams/class.png), [component.png](docs/diagrams/component.png), [deployment.png](docs/diagrams/deployment.png), [activity.png](docs/diagrams/activity.png), [state-machine.png](docs/diagrams/state-machine.png), [communication.png](docs/diagrams/communication.png)
   - IDEF0: [idef0-a-0.png](docs/diagrams/idef0-a-0.png), [idef0-a0.png](docs/diagrams/idef0-a0.png)
@@ -76,7 +81,8 @@ vetcare-clinic/
 │   └── settings.py                 # Загрузчик настроек AppConfig
 ├── docs/                           # Проектная документация и диаграммы
 │   ├── assets/                     # Графические материалы для отчётов
-│   ├── diagrams/                   # Комплект из 10 диаграмм (UML, IDEF0, DFD)
+│   ├── diagrams/                   # Диаграммы (UML, IDEF0, DFD) и скриншоты отчётов
+│   ├── testing/                    # Документация по тестированию (День 8)
 │   ├── CODING_STANDARDS.md         # Стандарты кодирования проекта
 │   ├── requirements.md             # Функциональные (FR) и нефункциональные (NFR) требования
 │   ├── use-case.md                 # Сценарии вариантов использования
@@ -98,7 +104,7 @@ vetcare-clinic/
 │       ├── static/                 # CSS-стили и ассеты
 │       ├── app.py                  # Фасад интеграции VetCareApp (DI + Session Context)
 │       └── main.py                 # Единая точка входа (--demo / --interactive)
-├── tests/                          # Автоматические тесты (pytest: 31 passed)
+├── tests/                          # Автоматические тесты (pytest: 32 passed)
 ├── .gitignore
 ├── LICENSE
 ├── pyproject.toml
@@ -117,7 +123,8 @@ vetcare-clinic/
 - [x] **День 5:** Доработка модулей, фасад `VetCareApp`, единая точка входа `main.py`, интеграционное тестирование (5+ сценариев).
 - [x] **День 6:** Отладка в `pdb`, устранение ошибок (`BUG-001`–`BUG-004`), логирование в `application.log` и регрессионное тестирование (`22 passed`).
 - [x] **День 7:** Иерархия исключений (`VetCareError`, `StorageError`, `BusinessRuleError`), централизованная валидация (`validators.py`), `finally` очистка ресурсов и обновление UML-диаграмм (`31 passed`).
-- [ ] **День 8+:** Разработка тест-кейсов, тест-плана и обоснование тестового покрытия.
+- [x] **День 8:** Стратегия тестирования, 12 тестовых сценариев, 18 тест-кейсов, методы тест-дизайна, матрица трассируемости и оценка покрытия требований (`83.3%`).
+- [ ] **День 9:** Проведение ручного тестирования, оформление отчёта о дефектах и итоговая проверка.
 
 ---
 
