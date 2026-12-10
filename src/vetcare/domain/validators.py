@@ -5,9 +5,16 @@ import re
 
 from vetcare.domain.exceptions import ValidationError
 
-
 EMAIL_PATTERN = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 PHONE_ALLOWED_PATTERN = re.compile(r"^[+\d\s()-]+$")
+MIN_EMAIL_LEN = 5
+MAX_EMAIL_LEN = 120
+MIN_PHONE_LEN = 7
+MAX_PHONE_LEN = 25
+MIN_PHONE_DIGITS = 7
+MAX_PHONE_DIGITS = 15
+MIN_PASSWORD_LEN = 6
+MAX_PASSWORD_LEN = 128
 
 
 def require_non_empty_string(
@@ -85,7 +92,12 @@ def validate_number_range(
 
 def validate_email_address(email: object) -> str:
     """Валидирует формат и длину адреса электронной почты."""
-    cleaned = require_non_empty_string(email, "Email", min_len=5, max_len=120).lower()
+    cleaned = require_non_empty_string(
+        email,
+        "Email",
+        min_len=MIN_EMAIL_LEN,
+        max_len=MAX_EMAIL_LEN,
+    ).lower()
     if not EMAIL_PATTERN.match(cleaned):
         raise ValidationError("Некорректный формат адреса электронной почты.")
     return cleaned
@@ -93,12 +105,19 @@ def validate_email_address(email: object) -> str:
 
 def validate_phone_number(phone: object) -> str:
     """Валидирует формат номера телефона и количество цифр (7..15)."""
-    cleaned = require_non_empty_string(phone, "Телефон", min_len=7, max_len=25)
+    cleaned = require_non_empty_string(
+        phone,
+        "Телефон",
+        min_len=MIN_PHONE_LEN,
+        max_len=MAX_PHONE_LEN,
+    )
     if not PHONE_ALLOWED_PATTERN.match(cleaned):
         raise ValidationError("Номер телефона содержит недопустимые символы.")
     digits_count = sum(1 for ch in cleaned if ch.isdigit())
-    if digits_count < 7 or digits_count > 15:
-        raise ValidationError("Номер телефона должен содержать от 7 до 15 цифр.")
+    if digits_count < MIN_PHONE_DIGITS or digits_count > MAX_PHONE_DIGITS:
+        raise ValidationError(
+            f"Номер телефона должен содержать от {MIN_PHONE_DIGITS} до {MAX_PHONE_DIGITS} цифр."
+        )
     return cleaned
 
 
@@ -106,6 +125,9 @@ def validate_password_strength(password: object) -> str:
     """Проверяет тип, длину (6..128) и непустоту пароля."""
     if not isinstance(password, str):
         raise ValidationError("Пароль должен быть строкой.")
-    if len(password.strip()) < 6 or len(password) > 128:
-        raise ValidationError("Пароль должен содержать от 6 до 128 непробельных символов.")
+    if len(password.strip()) < MIN_PASSWORD_LEN or len(password) > MAX_PASSWORD_LEN:
+        raise ValidationError(
+            f"Пароль должен содержать от {MIN_PASSWORD_LEN} до {MAX_PASSWORD_LEN} "
+            "непробельных символов."
+        )
     return password

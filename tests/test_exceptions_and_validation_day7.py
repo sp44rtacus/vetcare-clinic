@@ -2,13 +2,13 @@
 
 from datetime import date, datetime
 from pathlib import Path
+
 import pytest
 
 from config.settings import AppConfig
 from vetcare.app import VetCareApp
 from vetcare.domain.entities import UserRole
 from vetcare.domain.exceptions import (
-    AuthenticationError,
     BusinessRuleError,
     DuplicateError,
     InvalidStatusTransitionError,
@@ -141,8 +141,10 @@ def test_scenario_7_storage_access_error_handling(tmp_path: Path) -> None:
     assert str(bad_path) not in exc_info.value.user_message
 
 
-def test_scenario_8_artificial_critical_error_and_finally_cleanup(tmp_path: Path, monkeypatch, capsys) -> None:
-    """Сценарий 8: искусственный сбой в main() логируется как CRITICAL, скрывает детали и освобождает ресурсы."""
+def test_scenario_8_artificial_critical_error_and_finally_cleanup(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    """Сценарий 8: критический сбой в main() логируется и освобождает ресурсы."""
     log_path = tmp_path / "critical.log"
     setup_logging(log_file=log_path, level="DEBUG")
 

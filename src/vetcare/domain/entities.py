@@ -3,10 +3,10 @@
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
-from enum import Enum
+from enum import StrEnum
 
 
-class UserRole(str, Enum):
+class UserRole(StrEnum):
     """Роли пользователей в модели RBAC."""
 
     ADMIN = "ADMIN"
@@ -15,7 +15,7 @@ class UserRole(str, Enum):
     GUEST = "GUEST"
 
 
-class AppointmentStatus(str, Enum):
+class AppointmentStatus(StrEnum):
     """Состояния жизненного цикла записи на приём (соответствует State Machine Дня 3)."""
 
     PENDING = "PENDING"

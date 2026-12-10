@@ -1,6 +1,7 @@
 """Интеграционные тесты единого приложения VetCareApp и точки входа (День 5)."""
 
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta
+
 import pytest
 
 from config.settings import AppConfig
@@ -106,7 +107,9 @@ def test_scenario_5_visit_vaccination_alerts_and_summary(integrated_app: VetCare
     completed, med_rec = integrated_app.complete_visit(
         appt.id, "Плановый осмотр", "Здоров", "Повтор через год"
     )
-    vac = integrated_app.add_vaccination(pet.id, "Нобивак RL", "NB-99", visit_day, interval_days=365)
+    vac = integrated_app.add_vaccination(
+        pet.id, "Нобивак RL", "NB-99", visit_day, interval_days=365
+    )
     assert completed.status == AppointmentStatus.COMPLETED
     assert med_rec.diagnosis == "Здоров"
     assert vac.next_due_date == date(2027, 9, 25)

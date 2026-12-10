@@ -1,9 +1,9 @@
 """Фасад и оркестратор интеграции модулей информационной системы VetCare."""
 
+import sys
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
-import sys
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 if str(ROOT_DIR) not in sys.path:
@@ -24,11 +24,10 @@ from vetcare.domain.entities import (  # noqa: E402
 from vetcare.domain.exceptions import PermissionDeniedError, ValidationError  # noqa: E402
 from vetcare.infrastructure.logger import close_logging, get_logger, setup_logging  # noqa: E402
 from vetcare.modules.auth.service import AuthService  # noqa: E402
-
-
-logger = get_logger("vetcare.app")
 from vetcare.modules.emkp.service import EmkpService  # noqa: E402
 from vetcare.modules.schedule.service import ScheduleService  # noqa: E402
+
+logger = get_logger("vetcare.app")
 
 
 class VetCareApp:
@@ -57,7 +56,11 @@ class VetCareApp:
         self._current_session: AuthSession | None = None
         self._current_user: User | None = None
         self._seed_default_services()
-        logger.info("VetCareApp initialized (env=%s, slot_min=%d)", self.config.env, self.config.slot_minutes)
+        logger.info(
+            "VetCareApp initialized (env=%s, slot_min=%d)",
+            self.config.env,
+            self.config.slot_minutes,
+        )
 
     def _seed_default_services(self) -> None:
         """Заполняет базовый справочник услуг клиники при пустом каталоге."""
@@ -158,11 +161,15 @@ class VetCareApp:
         """Создаёт электронную карту питомца."""
         actor = self._require_auth()
         if actor.role not in (UserRole.OWNER, UserRole.ADMIN):
-            raise PermissionDeniedError("Создавать карты питомцев может только Владелец или Администратор.")
+            raise PermissionDeniedError(
+                "Создавать карты питомцев может только Владелец или Администратор."
+            )
         target_owner = owner_id or actor.id
         owner_user = self.auth_service.get_user(target_owner)
         if owner_user.role != UserRole.OWNER:
-            raise ValidationError("Владельцем питомца может быть только пользователь с ролью OWNER.")
+            raise ValidationError(
+                "Владельцем питомца может быть только пользователь с ролью OWNER."
+            )
         return self.emkp_service.create_pet(
             owner_id=target_owner,
             name=name,
