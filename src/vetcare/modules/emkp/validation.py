@@ -1,9 +1,9 @@
 """Валидаторы и расчётные функции для ЭМКП и календаря вакцинации."""
 
 from datetime import date, timedelta
-import math
 
 from vetcare.domain.exceptions import ValidationError
+from vetcare.domain.validators import require_non_empty_string, validate_number_range
 
 
 def validate_pet_input(
@@ -12,30 +12,25 @@ def validate_pet_input(
     birth_date: date,
     weight_kg: float,
     today: date | None = None,
-) -> None:
+) -> tuple[str, str, float]:
     """Проверяет корректность параметров электронной карты питомца."""
     ref_today = today or date.today()
-    if not isinstance(name, str) or not name.strip():
-        raise ValidationError("Кличка питомца не может быть пустой.")
-    if not isinstance(species, str) or not species.strip():
-        raise ValidationError("Вид животного обязателен для заполнения.")
+    clean_name = require_non_empty_string(name, "Кличка питомца", min_len=1, max_len=60)
+    clean_species = require_non_empty_string(species, "Вид животного", min_len=2, max_len=40)
+    if not isinstance(birth_date, date):
+        raise ValidationError("Дата рождения питомца должна быть корректной датой.")
     if birth_date > ref_today:
         raise ValidationError("Дата рождения питомца не может быть в будущем.")
-    if (
-        isinstance(weight_kg, bool)
-        or not isinstance(weight_kg, (int, float))
-        or not math.isfinite(weight_kg)
-    ):
-        raise ValidationError("Вес питомца должен быть конечным положительным числом.")
-    if weight_kg <= 0 or weight_kg > 200:
-        raise ValidationError("Вес питомца должен быть в диапазоне от 0.01 до 200 кг.")
+    valid_weight = float(validate_number_range(weight_kg, "Вес (кг)", min_val=0.01, max_val=200.0))
+    return clean_name, clean_species, round(valid_weight, 2)
 
 
 def calculate_next_due_date(administered_at: date, interval_days: int = 365) -> date:
     """Рассчитывает дату следующей плановой ревакцинации."""
-    if isinstance(interval_days, bool) or not isinstance(interval_days, int) or interval_days <= 0:
-        raise ValidationError("Интервал ревакцинации должен быть положительным целым числом дней.")
-    return administered_at + timedelta(days=interval_days)
+    if not isinstance(administered_at, date):
+        raise ValidationError("Дата вакцинации должна быть корректной датой.")
+    days = int(validate_number_range(interval_days, "Интервал ревакцинации (дни)", min_val=1, max_val=3650, integer_only=True))
+    return administered_at + timedelta(days=days)
 
 
 def get_vaccination_status(

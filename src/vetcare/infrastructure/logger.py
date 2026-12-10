@@ -4,6 +4,8 @@ import logging
 from pathlib import Path
 import re
 
+from vetcare.domain.exceptions import StorageError
+
 
 _KV_SECRET_PATTERN = re.compile(
     r"(?i)\b(password|passwd|pwd|token|secret|jwt|salt|password_hash|api_key)\b"
@@ -28,6 +30,19 @@ class SensitiveDataFilter(logging.Filter):
         return True
 
 
+def close_logging() -> None:
+    """Сбрасывает буферы и закрывает все файловые обработчики журнала."""
+    root_logger = logging.getLogger("vetcare")
+    for handler in list(root_logger.handlers):
+        try:
+            handler.flush()
+            handler.close()
+        except OSError:
+            pass
+        finally:
+            root_logger.removeHandler(handler)
+
+
 def setup_logging(
     log_file: Path | str = "application.log",
     level: str = "DEBUG",
@@ -38,19 +53,23 @@ def setup_logging(
     root_logger.setLevel(numeric_level)
     root_logger.propagate = False
 
-    # Сброс старых файловых обработчиков при повторной инициализации (например, в тестах)
-    for handler in list(root_logger.handlers):
-        root_logger.removeHandler(handler)
-        handler.close()
+    close_logging()
 
     log_path = Path(log_file)
-    log_path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        file_handler = logging.FileHandler(log_path, encoding="utf-8")
+    except OSError as err:
+        raise StorageError(
+            f"Не удалось открыть файл журнала: {log_path} ({err})",
+            user_message="Временная ошибка доступа к журналу событий приложения.",
+            details={"path": str(log_path), "os_error": str(err)},
+        ) from err
 
     formatter = logging.Formatter(
         fmt="%(asctime)s %(levelname)s [%(name)s] %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S",
     )
-    file_handler = logging.FileHandler(log_path, encoding="utf-8")
     file_handler.setLevel(numeric_level)
     file_handler.setFormatter(formatter)
     file_handler.addFilter(SensitiveDataFilter())

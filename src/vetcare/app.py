@@ -22,7 +22,7 @@ from vetcare.domain.entities import (  # noqa: E402
     VaccinationRecord,
 )
 from vetcare.domain.exceptions import PermissionDeniedError, ValidationError  # noqa: E402
-from vetcare.infrastructure.logger import get_logger, setup_logging  # noqa: E402
+from vetcare.infrastructure.logger import close_logging, get_logger, setup_logging  # noqa: E402
 from vetcare.modules.auth.service import AuthService  # noqa: E402
 
 
@@ -100,6 +100,12 @@ class VetCareApp:
             self.auth_service.logout(self._current_session.token)
         self._current_session = None
         self._current_user = None
+
+    def shutdown(self) -> None:
+        """Корректно завершает работу приложения и освобождает файловые ресурсы."""
+        self.logout()
+        logger.info("VetCareApp shutdown completed")
+        close_logging()
 
     def register_owner(self, full_name: str, email: str, phone: str, password: str) -> User:
         """Регистрирует нового владельца питомца (публичная регистрация)."""

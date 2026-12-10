@@ -1,7 +1,6 @@
 """Сервис регистрации, аутентификации и проверки ролевых прав (RBAC)."""
 
 from datetime import datetime, timedelta, timezone
-import re
 import uuid
 
 from vetcare.domain.entities import AuthSession, User, UserRole
@@ -10,7 +9,11 @@ from vetcare.domain.exceptions import (
     DuplicateError,
     NotFoundError,
     PermissionDeniedError,
-    ValidationError,
+)
+from vetcare.domain.validators import (
+    require_non_empty_string,
+    validate_email_address,
+    validate_phone_number,
 )
 from vetcare.infrastructure.logger import get_logger
 from vetcare.modules.auth.security import (
@@ -20,7 +23,6 @@ from vetcare.modules.auth.security import (
 )
 
 
-EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 logger = get_logger("vetcare.auth")
 
 
@@ -47,13 +49,9 @@ class AuthService:
             raise PermissionDeniedError(
                 "Создавать учётные записи врачей и администраторов может только Администратор."
             )
-        if not isinstance(full_name, str) or not full_name.strip():
-            raise ValidationError("ФИО пользователя не может быть пустым.")
-        if not isinstance(phone, str) or not phone.strip():
-            raise ValidationError("Телефон пользователя не может быть пустым.")
-        normalized_email = email.strip().lower() if isinstance(email, str) else ""
-        if not EMAIL_PATTERN.match(normalized_email):
-            raise ValidationError("Некорректный формат адреса электронной почты.")
+        clean_name = require_non_empty_string(full_name, "ФИО", min_len=2, max_len=100)
+        clean_phone = validate_phone_number(phone)
+        normalized_email = validate_email_address(email)
         if normalized_email in self._users_by_email:
             logger.warning("Duplicate email registration attempt: email=%s", normalized_email)
             raise DuplicateError(f"Пользователь с email {normalized_email} уже зарегистрирован.")
@@ -61,9 +59,9 @@ class AuthService:
         pwd_hash, pwd_salt = hash_password(password, self._iterations)
         user = User(
             id=f"usr_{uuid.uuid4().hex[:8]}",
-            full_name=full_name.strip(),
+            full_name=clean_name,
             email=normalized_email,
-            phone=phone.strip(),
+            phone=clean_phone,
             password_hash=pwd_hash,
             password_salt=pwd_salt,
             role=role,
@@ -80,7 +78,9 @@ class AuthService:
         ttl_minutes: int = 120,
     ) -> AuthSession:
         """Проверяет учётные данные и возвращает активную сессию с TTL."""
-        normalized_email = email.strip().lower()
+        normalized_email = validate_email_address(email)
+        if not isinstance(password, str) or not password.strip():
+            raise AuthenticationError("Необходимо ввести пароль.")
         user = self._users_by_email.get(normalized_email)
         if user is None:
             logger.warning("Failed login for unknown email=%s", normalized_email)

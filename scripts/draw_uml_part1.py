@@ -114,13 +114,14 @@ def draw_diamond(ax, tip: tuple[float, float], direction: str, filled: bool, col
 
 
 def build_class_diagram() -> None:
-    """Строит UML-диаграмму классов системы VetCare."""
-    fig, ax = init_canvas(
-        "UML Диаграмма классов (Class Diagram)",
-        "Информационная система ветеринарной клиники «VetCare» — Статическая модель данных и сервисов",
-        w=104,
-        h=70,
-    )
+    """Строит обновлённую UML-диаграмму классов системы VetCare с иерархией исключений."""
+    fig, ax = plt.subplots(figsize=(16, 13.5), dpi=180)
+    ax.set_xlim(0, 104)
+    ax.set_ylim(-29, 70)
+    ax.axis("off")
+    fig.patch.set_facecolor("#FFFFFF")
+    ax.text(52, 67.4, "UML Диаграмма классов (Class Diagram) — Версия Дня 7", ha="center", va="center", fontsize=15.5, fontweight="bold", color="#111827")
+    ax.text(52, 64.8, "Доменные сущности, сервисы, валидаторы и иерархия исключений VetCareError", ha="center", va="center", fontsize=10.5, color="#4B5563")
 
     c_user = draw_class_box(
         ax,
@@ -333,6 +334,80 @@ def build_class_diagram() -> None:
     ax.add_patch(arr)
     ax.text(65.5, 16.0, "«manages»", fontsize=8.2, style="italic", color="#6A1B9A", ha="center")
 
+    # Блок иерархии исключений внизу (День 7)
+    exc_box = FancyBboxPatch(
+        (2.5, -27.5),
+        99.0,
+        28.5,
+        boxstyle="round,pad=0.2,rounding_size=0.6",
+        facecolor="#FFF5F5",
+        edgecolor="#DC2626",
+        linewidth=1.5,
+        zorder=1,
+    )
+    ax.add_patch(exc_box)
+    ax.text(
+        4.2,
+        -0.8,
+        "Иерархия пользовательских классов исключений (src/vetcare/domain/exceptions.py — День 7)",
+        ha="left",
+        va="center",
+        fontsize=9.5,
+        fontweight="bold",
+        color="#991B1B",
+        zorder=2,
+    )
+
+    # Корень VetCareError
+    root_x, root_y, root_w, root_h = 34.0, -3.2, 36.0, 7.6
+    ax.add_patch(Rectangle((root_x, root_y - root_h), root_w, root_h, facecolor="#FFFFFF", edgecolor="#991B1B", linewidth=1.6, zorder=3))
+    ax.add_patch(Rectangle((root_x, root_y - 2.6), root_w, 2.6, facecolor="#991B1B", edgecolor="#991B1B", zorder=4))
+    ax.text(root_x + root_w / 2, root_y - 1.3, "«exception» VetCareError(Exception)", ha="center", va="center", fontsize=8.8, fontweight="bold", color="#FFFFFF", zorder=5)
+    ax.text(root_x + 0.8, root_y - 4.0, "+ error_code: str  |  + message: str (в лог)", ha="left", va="center", fontsize=7.6, family="monospace", color="#1F2937", zorder=5)
+    ax.text(root_x + 0.8, root_y - 5.9, "+ user_message: str (безопасно)  |  + details: dict", ha="left", va="center", fontsize=7.6, family="monospace", color="#15803D", zorder=5)
+
+    # Шина наследования 1-го уровня
+    bus_y = -13.0
+    ax.plot([52.0, 52.0], [root_y - root_h, bus_y], color="#991B1B", linewidth=1.4, zorder=2)
+    ax.plot([10.5, 93.0], [bus_y, bus_y], color="#991B1B", linewidth=1.4, zorder=2)
+
+    lvl1 = [
+        (10.5, "ValidationError", "VALIDATION_ERROR", "#B91C1C"),
+        (26.5, "AuthenticationError", "AUTHENTICATION_ERROR", "#B91C1C"),
+        (43.5, "PermissionDeniedError", "PERMISSION_DENIED", "#B91C1C"),
+        (60.0, "NotFoundError", "NOT_FOUND", "#B91C1C"),
+        (75.5, "StorageError", "STORAGE_ERROR", "#B91C1C"),
+        (93.0, "BusinessRuleError", "BUSINESS_RULE", "#9A3412"),
+    ]
+    for cx, cname, code, col in lvl1:
+        ax.plot([cx, cx], [bus_y, -15.0], color=col, linewidth=1.3, zorder=2)
+        bw = 14.2
+        ax.add_patch(Rectangle((cx - bw / 2, -19.2), bw, 4.2, facecolor="#FFFFFF", edgecolor=col, linewidth=1.3, zorder=3))
+        ax.add_patch(Rectangle((cx - bw / 2, -16.9), bw, 1.9, facecolor=col, edgecolor=col, zorder=4))
+        ax.text(cx, -15.95, cname, ha="center", va="center", fontsize=7.3, fontweight="bold", color="#FFFFFF", zorder=5)
+        ax.text(cx, -18.05, code, ha="center", va="center", fontsize=6.5, family="monospace", color="#374151", zorder=5)
+
+    # 2-й уровень под BusinessRuleError
+    ax.plot([93.0, 93.0], [-19.2, -21.0], color="#C2410C", linewidth=1.3, zorder=2)
+    ax.plot([61.5, 93.0], [-21.0, -21.0], color="#C2410C", linewidth=1.3, zorder=2)
+    lvl2 = [
+        (61.5, "DuplicateError", "DUPLICATE_CONFLICT"),
+        (77.2, "SlotConflictError", "SLOT_CONFLICT"),
+        (93.0, "InvalidStatusTransitionError", "INVALID_STATUS"),
+    ]
+    for cx, cname, code in lvl2:
+        ax.plot([cx, cx], [-21.0, -22.2], color="#C2410C", linewidth=1.2, zorder=2)
+        bw = 14.6
+        ax.add_patch(Rectangle((cx - bw / 2, -26.2), bw, 4.0, facecolor="#FFF7ED", edgecolor="#C2410C", linewidth=1.2, zorder=3))
+        ax.add_patch(Rectangle((cx - bw / 2, -24.1), bw, 1.9, facecolor="#EA580C", edgecolor="#C2410C", zorder=4))
+        ax.text(cx, -23.15, cname, ha="center", va="center", fontsize=6.6, fontweight="bold", color="#FFFFFF", zorder=5)
+        ax.text(cx, -25.15, code, ha="center", va="center", fontsize=6.3, family="monospace", color="#7C2D12", zorder=5)
+
+    # Связь от VetCare сущностей к исключениям
+    arr_exc = FancyArrowPatch((48.0, 10.5), (52.0, -3.0), arrowstyle="-|>", mutation_scale=13, linestyle=(0, (5, 4)), linewidth=1.4, color="#991B1B", zorder=3)
+    ax.add_patch(arr_exc)
+    ax.text(53.0, 4.0, "«throws & handles»", fontsize=8.0, style="italic", color="#991B1B")
+
     save_canvas(fig, "class.png")
 
 
@@ -365,32 +440,48 @@ def draw_lollipop(ax, p1: tuple[float, float], p2: tuple[float, float], iface_na
 
 
 def build_component_diagram() -> None:
-    """Строит UML-диаграмму компонентов системы VetCare."""
+    """Строит обновлённую UML-диаграмму компонентов системы VetCare (День 7)."""
     fig, ax = init_canvas(
-        "UML Диаграмма компонентов (Component Diagram)",
-        "Логическая организация программных модулей и интерфейсов системы «VetCare»",
-        w=100,
-        h=64,
+        "UML Диаграмма компонентов (Component Diagram) — Версия Дня 7",
+        "Логическая организация модулей с ядром валидации, исключений и логирования «VetCare»",
+        w=112,
+        h=68,
     )
 
-    ui = draw_component_box(ax, 14.0, 34.0, 20.0, 9.5, "«component»", "Web UI (Jinja2)", "HTML5 / CSS3 / Bootstrap 5", "#0277BD")
-    gw = draw_component_box(ax, 40.0, 34.0, 21.0, 9.5, "«component»", "FastAPI Routers & Auth", "RBAC, сессии, валидация", "#C62828")
-    sched = draw_component_box(ax, 68.5, 45.5, 22.0, 9.0, "«component»", "Schedule Service", "Слоты, запись, переносы", "#1565C0")
-    med = draw_component_box(ax, 68.5, 22.5, 22.0, 9.0, "«component»", "EMKP & Vaccine Service", "Карты, протоколы, прививки", "#2E7D32")
-    orm = draw_component_box(ax, 68.5, 8.0, 22.0, 8.0, "«component»", "SQLAlchemy ORM", "Репозитории и транзакции", "#6A1B9A")
-    db = draw_component_box(ax, 38.0, 8.0, 20.0, 8.0, "«database»", "SQLite 3 Engine", "Файл БД vetcare.db (ACID)", "#374151")
+    ui = draw_component_box(ax, 13.0, 44.0, 19.0, 9.0, "«component»", "CLI / Web UI (Jinja2)", "main.py (--demo / --interactive)", "#0277BD")
+    gw = draw_component_box(ax, 40.0, 44.0, 21.5, 9.0, "«component»", "VetCareApp & Auth", "Фасад (DI), RBAC, сессии", "#C62828")
+    sched = draw_component_box(ax, 72.0, 53.0, 22.0, 8.5, "«component»", "Schedule Service", "Слоты, запись, статусы", "#1565C0")
+    med = draw_component_box(ax, 72.0, 34.0, 22.0, 8.5, "«component»", "EMKP & Vaccine Service", "Карты, протоколы, прививки", "#2E7D32")
+    orm = draw_component_box(ax, 70.0, 11.0, 20.0, 8.5, "«component»", "In-Memory / ORM Layer", "Репозитории и модели", "#6A1B9A")
+    db = draw_component_box(ax, 101.0, 11.0, 15.0, 8.5, "«database»", "SQLite / Store", "vetcare.db", "#374151")
 
-    draw_lollipop(ax, ui["right"], gw["left"], "IHttpWeb", "#0277BD", label_dy=1.7)
+    # Новые компоненты Дня 7: Validation & Exception Core + Logging & Masking Engine
+    val_core = draw_component_box(ax, 40.0, 11.0, 23.0, 8.5, "«component»", "Validation & Exception Core", "validators.py, exceptions.py", "#D97706")
+    log_eng = draw_component_box(ax, 13.0, 11.0, 21.0, 8.5, "«component»", "Logging & Masking Engine", "logger.py -> application.log", "#0F766E")
+
+    draw_lollipop(ax, ui["right"], gw["left"], "IFacadeApi", "#0277BD", label_dy=1.6)
     draw_lollipop(ax, (gw["right"][0], gw["right"][1] + 1.5), sched["left"], "IScheduleApi", "#1565C0", label_dy=1.8)
     draw_lollipop(ax, (gw["right"][0], gw["right"][1] - 1.5), med["left"], "IMedicalApi", "#2E7D32", label_dy=-1.8)
 
-    # Связь от Schedule Service и EMKP Service к ORM
-    ax.plot([sched["right"][0], 83.5, 83.5, orm["right"][0]], [sched["right"][1], sched["right"][1], orm["right"][1], orm["right"][1]], color="#6A1B9A", linewidth=1.4, zorder=2)
+    ax.plot([sched["right"][0], 86.0, 86.0, orm["right"][0]], [sched["right"][1], sched["right"][1], orm["right"][1] + 1.5, orm["right"][1] + 1.5], color="#6A1B9A", linewidth=1.3, zorder=2)
     draw_lollipop(ax, med["bottom"], orm["top"], "IDataAccess", "#6A1B9A", label_dy=0.0)
-    # Смещаем подпись правее, чтобы не задевала кружок
     ax.texts[-1].set_position((med["bottom"][0] + 5.2, (med["bottom"][1] + orm["top"][1]) / 2))
 
-    draw_lollipop(ax, orm["left"], db["right"], "ISqlStorage", "#374151", label_dy=1.6)
+    draw_lollipop(ax, orm["right"], db["left"], "ISqlStorage", "#374151", label_dy=1.8)
+    draw_lollipop(ax, val_core["left"], log_eng["right"], "ILogEvent", "#0F766E", label_dy=1.6)
+
+    # Связь сервисов с ядром валидации и исключений
+    ax.plot([med["left"][0] + 3.0, 56.0, 56.0, val_core["right"][0]], [med["bottom"][1], 24.0, 12.5, 12.5], color="#D97706", linewidth=1.3, linestyle=(0, (4, 3)), zorder=2)
+    ax.text(55.5, 25.0, "IValidate / VetCareError", ha="center", fontsize=7.8, color="#B45309", fontweight="bold")
+
+    # Связь фасада с логгером и ядром исключений («catches & masks»)
+    arr_log = FancyArrowPatch(gw["bottom"], val_core["top"], arrowstyle="-|>", mutation_scale=12, linestyle=(0, (5, 4)), linewidth=1.4, color="#D97706", zorder=3)
+    ax.add_patch(arr_log)
+    ax.text(39.0, 27.5, "«catches & logs»", ha="right", fontsize=7.8, style="italic", color="#B45309")
+
+    arr_ui_log = FancyArrowPatch(ui["bottom"], log_eng["top"], arrowstyle="-|>", mutation_scale=12, linestyle=(0, (5, 4)), linewidth=1.4, color="#0F766E", zorder=3)
+    ax.add_patch(arr_ui_log)
+    ax.text(13.8, 27.5, "«finally: close_logging()»", ha="left", fontsize=7.6, style="italic", color="#0F766E")
 
     save_canvas(fig, "component.png")
 

@@ -15,7 +15,10 @@ from config.settings import load_config  # noqa: E402
 from vetcare.app import VetCareApp  # noqa: E402
 from vetcare.domain.entities import UserRole  # noqa: E402
 from vetcare.domain.exceptions import SlotConflictError, VetCareError  # noqa: E402
-from vetcare.infrastructure.logger import get_logger  # noqa: E402
+from vetcare.infrastructure.logger import close_logging, get_logger  # noqa: E402
+
+
+logger = get_logger("vetcare.main")
 
 
 logger = get_logger("vetcare.main")
@@ -130,6 +133,71 @@ def run_e2e_integration_demo() -> None:
     logger.info("Application shutdown completed")
 
 
+def _handle_cli_command(choice: str, app: VetCareApp) -> bool:
+    """Выполняет выбранный пункт меню CLI; возвращает False при выходе."""
+    if choice == "0":
+        app.logout()
+        logger.info("Application shutdown completed")
+        print("Работа VetCare завершена корректно.")
+        return False
+    if choice == "1":
+        for srv in app.list_services():
+            print(f"  - [{srv.id}] {srv.title}: {srv.price} руб.")
+        for vet in app.list_vets():
+            print(f"  - Врач [{vet.id}] {vet.full_name}")
+    elif choice == "2":
+        name = input("ФИО: ")
+        email = input("Email: ")
+        phone = input("Телефон: ")
+        pwd = input("Пароль (>=6 символов): ")
+        user = app.register_owner(name, email, phone, pwd)
+        print(f"[+] Зарегистрирован владелец: {user.full_name}")
+    elif choice == "3":
+        email = input("Email: ")
+        pwd = input("Пароль: ")
+        app.login(email, pwd)
+        print(f"[+] Вход выполнен: {app.current_user.full_name}")
+    elif choice == "4":
+        name = input("Кличка: ")
+        species = input("Вид (Кот/Собака): ")
+        weight = float(input("Вес (кг): "))
+        pet = app.add_pet(name, species, "Без породы", date(2023, 1, 1), weight)
+        print(f"[+] Создана карта [{pet.id}] для {pet.name}")
+    elif choice == "5":
+        vets = app.list_vets()
+        if not vets:
+            print("[ОШИБКА]: В системе нет доступных ветеринарных врачей.")
+            return True
+        pet_id = input("ID питомца: ")
+        slot = datetime.combine(date.today(), time(hour=10, minute=0))
+        appt = app.book_appointment(pet_id, vets[0].id, "srv_primary", slot)
+        print(f"[+] Создана запись [{appt.id}] на {slot}")
+    elif choice == "6":
+        app.logout()
+        print("Сессия закрыта.")
+    else:
+        logger.warning("Unknown CLI command entered: '%s'", choice)
+        print("Неизвестная команда.")
+    return True
+
+
+def _execute_cli_action(choice: str, app: VetCareApp) -> bool:
+    """Изолирует выполнение команды CLI, логируя ошибки и скрывая технические детали."""
+    try:
+        logger.debug("Executing CLI command '%s'", choice)
+        return _handle_cli_command(choice, app)
+    except VetCareError as err:
+        logger.error("CLI domain error [%s]: %s", err.error_code, err.message)
+        print(f"[ОШИБКА {err.error_code}]: {err.user_message}")
+    except (ValueError, OverflowError, TypeError) as err:
+        logger.warning("CLI input parsing error on command '%s': %s", choice, err)
+        print("[ОШИБКА ВВОДА]: Некорректный числовой или текстовый формат данных.")
+    except Exception:  # noqa: BLE001
+        logger.critical("Unexpected failure on CLI command '%s'", choice, exc_info=True)
+        print("[ОШИБКА]: Произошёл внутренний сбой операции. Подробности записаны в журнал.")
+    return True
+
+
 def run_interactive_cli() -> None:
     """Запускает интерактивное консольное меню для работы с VetCare."""
     app = VetCareApp()
@@ -140,73 +208,20 @@ def run_interactive_cli() -> None:
     while True:
         user_label = app.current_user.full_name if app.current_user else "Гость"
         print(f"\n--- Меню [{user_label}] ---")
-        print("1. Список услуг и врачей")
-        print("2. Регистрация владельца")
-        print("3. Вход в систему")
-        print("4. Добавить питомца")
-        print("5. Записаться на приём (сегодня, 10:00)")
-        print("6. Выйти из аккаунта")
-        print("0. Завершить работу")
+        print("1. Список услуг и врачей  2. Регистрация  3. Вход  4. Питомец  5. Запись  6. Выход  0. Закрыть")
         try:
-            choice = input("Выберите действие: ").strip()
+            choice = input("Выберите действие > ").strip()
         except (EOFError, KeyboardInterrupt):
             app.logout()
             logger.info("Application shutdown completed (EOF/Interrupt)")
             print("\nРабота VetCare завершена.")
             break
-
-        try:
-            logger.debug("Executing CLI command '%s'", choice)
-            if choice == "0":
-                app.logout()
-                logger.info("Application shutdown completed")
-                print("Работа VetCare завершена корректно.")
-                break
-            if choice == "1":
-                for srv in app.list_services():
-                    print(f"  - [{srv.id}] {srv.title}: {srv.price} руб.")
-                for vet in app.list_vets():
-                    print(f"  - Врач [{vet.id}] {vet.full_name}")
-            elif choice == "2":
-                name = input("ФИО: ")
-                email = input("Email: ")
-                phone = input("Телефон: ")
-                pwd = input("Пароль (>=6 символов): ")
-                user = app.register_owner(name, email, phone, pwd)
-                print(f"Зарегистрирован владелец: {user.full_name}")
-            elif choice == "3":
-                email = input("Email: ")
-                pwd = input("Пароль: ")
-                app.login(email, pwd)
-                print(f"Вход выполнен: {app.current_user.full_name}")
-            elif choice == "4":
-                name = input("Кличка: ")
-                species = input("Вид (Кот/Собака): ")
-                weight = float(input("Вес (кг): "))
-                pet = app.add_pet(name, species, "Без породы", date(2023, 1, 1), weight)
-                print(f"Создана карта [{pet.id}] для {pet.name}")
-            elif choice == "5":
-                vets = app.list_vets()
-                if not vets:
-                    print("[Ошибка]: В системе нет доступных ветеринарных врачей.")
-                    continue
-                pet_id = input("ID питомца: ")
-                slot = datetime.combine(date.today(), time(hour=10, minute=0))
-                appt = app.book_appointment(pet_id, vets[0].id, "srv_primary", slot)
-                print(f"Создана запись [{appt.id}] на {slot}")
-            elif choice == "6":
-                app.logout()
-                print("Сессия закрыта.")
-            else:
-                logger.warning("Unknown CLI command entered: '%s'", choice)
-                print("Неизвестная команда.")
-        except (VetCareError, ValueError, OverflowError, TypeError) as exc:
-            logger.error("CLI action '%s' failed: %s", choice, exc)
-            print(f"[Ошибка]: {exc}")
+        if not _execute_cli_action(choice, app):
+            break
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Точка входа приложения с разбором флагов запуска и кодом возврата."""
+    """Точка входа приложения с глобальным перехватом ошибок и освобождением ресурсов."""
     parser = argparse.ArgumentParser(description="VetCare — Информационная система клиники")
     parser.add_argument("--interactive", action="store_true", help="Запуск интерактивного меню CLI")
     parser.add_argument("--demo", action="store_true", help="Запуск сквозной демонстрации (по умолчанию)")
@@ -218,10 +233,12 @@ def main(argv: list[str] | None = None) -> int:
         else:
             run_e2e_integration_demo()
         return 0
-    except Exception as exc:  # noqa: BLE001
-        logger.critical("Unhandled fatal application error: %s", exc, exc_info=True)
-        print(f"[КРИТИЧЕСКАЯ ОШИБКА ПРИЛОЖЕНИЯ]: {exc}")
+    except Exception:  # noqa: BLE001
+        logger.critical("Unhandled fatal application error in main()", exc_info=True)
+        print("[КРИТИЧЕСКАЯ ОШИБКА]: Произошёл сбой приложения. Подробности записаны в журнал.")
         return 1
+    finally:
+        close_logging()
 
 
 if __name__ == "__main__":

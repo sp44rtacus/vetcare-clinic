@@ -13,7 +13,10 @@ from vetcare.domain.entities import (
 from vetcare.domain.exceptions import (
     NotFoundError,
     PermissionDeniedError,
-    ValidationError,
+)
+from vetcare.domain.validators import (
+    require_non_empty_string,
+    validate_optional_text,
 )
 from vetcare.infrastructure.logger import get_logger
 from vetcare.modules.emkp.validation import (
@@ -52,16 +55,18 @@ class EmkpService:
         if actor_role == UserRole.OWNER and actor_id != owner_id:
             raise PermissionDeniedError("Владелец может добавлять только своих питомцев.")
 
-        validate_pet_input(name, species, birth_date, weight_kg)
+        clean_name, clean_species, clean_weight = validate_pet_input(name, species, birth_date, weight_kg)
+        clean_breed = validate_optional_text(breed, "Порода", max_len=80)
+        clean_allergies = validate_optional_text(allergies, "Аллергии и примечания", max_len=300)
         pet = PetCard(
             id=f"pet_{uuid.uuid4().hex[:8]}",
             owner_id=owner_id,
-            name=name.strip(),
-            species=species.strip(),
-            breed=breed.strip(),
+            name=clean_name,
+            species=clean_species,
+            breed=clean_breed,
             birth_date=birth_date,
-            weight_kg=round(weight_kg, 2),
-            allergies=allergies.strip(),
+            weight_kg=clean_weight,
+            allergies=clean_allergies,
         )
         self._pets[pet.id] = pet
         logger.info("PetCard created: id=%s owner_id=%s species=%s", pet.id, pet.owner_id, pet.species)
@@ -109,13 +114,17 @@ class EmkpService:
         if actor_role == UserRole.OWNER and pet.owner_id != actor_id:
             raise PermissionDeniedError("Нельзя редактировать карту чужого питомца.")
 
-        target_weight = pet.weight_kg if weight_kg is None else round(weight_kg, 2)
-        target_breed = pet.breed if breed is None else breed.strip()
-        target_allergies = pet.allergies if allergies is None else allergies.strip()
-        validate_pet_input(pet.name, pet.species, pet.birth_date, target_weight)
+        target_weight = pet.weight_kg if weight_kg is None else weight_kg
+        target_breed = pet.breed if breed is None else validate_optional_text(breed, "Порода", max_len=80)
+        target_allergies = (
+            pet.allergies
+            if allergies is None
+            else validate_optional_text(allergies, "Аллергии и примечания", max_len=300)
+        )
+        _, _, clean_weight = validate_pet_input(pet.name, pet.species, pet.birth_date, target_weight)
         updated = replace(
             pet,
-            weight_kg=target_weight,
+            weight_kg=clean_weight,
             breed=target_breed,
             allergies=target_allergies,
         )
@@ -153,17 +162,18 @@ class EmkpService:
         if actor_role != UserRole.VET:
             raise PermissionDeniedError("Оформлять диагноз и назначения может только Ветеринарный врач.")
         self.get_pet(pet_id)
-        if not diagnosis.strip():
-            raise ValidationError("Поле клинического диагноза обязательно для заполнения.")
+        clean_diagnosis = require_non_empty_string(diagnosis, "Диагноз", min_len=2, max_len=500)
+        clean_complaints = validate_optional_text(complaints, "Жалобы", max_len=1000)
+        clean_prescriptions = validate_optional_text(prescriptions, "Назначения", max_len=1000)
 
         record = MedicalRecord(
             id=f"med_{uuid.uuid4().hex[:8]}",
             appointment_id=appointment_id,
             pet_id=pet_id,
             vet_id=vet_id,
-            complaints=complaints.strip(),
-            diagnosis=diagnosis.strip(),
-            prescriptions=prescriptions.strip(),
+            complaints=clean_complaints,
+            diagnosis=clean_diagnosis,
+            prescriptions=clean_prescriptions,
             created_at=datetime.now(timezone.utc),
         )
         self._records[record.id] = record
@@ -184,16 +194,16 @@ class EmkpService:
         if actor_role != UserRole.VET:
             raise PermissionDeniedError("Вносить сведения о вакцинации может только Ветеринарный врач.")
         self.get_pet(pet_id)
-        if not vaccine_name.strip() or not batch_series.strip():
-            raise ValidationError("Необходимо указать наименование вакцины и серию препарата.")
+        clean_vaccine = require_non_empty_string(vaccine_name, "Наименование вакцины", min_len=2, max_len=100)
+        clean_series = require_non_empty_string(batch_series, "Серия препарата", min_len=1, max_len=50)
 
         next_due = calculate_next_due_date(administered_at, interval_days)
         vac = VaccinationRecord(
             id=f"vac_{uuid.uuid4().hex[:8]}",
             pet_id=pet_id,
             vet_id=vet_id,
-            vaccine_name=vaccine_name.strip(),
-            batch_series=batch_series.strip(),
+            vaccine_name=clean_vaccine,
+            batch_series=clean_series,
             administered_at=administered_at,
             next_due_date=next_due,
         )

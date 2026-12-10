@@ -20,6 +20,7 @@ from vetcare.domain.exceptions import (
     SlotConflictError,
     ValidationError,
 )
+from vetcare.domain.validators import validate_optional_text
 from vetcare.infrastructure.logger import get_logger
 from vetcare.modules.auth.service import AuthService
 from vetcare.modules.emkp.service import EmkpService
@@ -165,6 +166,7 @@ class ScheduleService:
 
         self._ensure_slot_valid(scheduled_at)
         self._ensure_slot_free(vet_id, scheduled_at)
+        clean_notes = validate_optional_text(notes, "Комментарий к записи", max_len=500)
         appt = Appointment(
             id=f"apt_{uuid.uuid4().hex[:8]}",
             pet_id=pet_id,
@@ -172,7 +174,7 @@ class ScheduleService:
             service_id=service_id,
             scheduled_at=scheduled_at,
             status=AppointmentStatus.PENDING,
-            notes=notes.strip(),
+            notes=clean_notes,
         )
         self._appointments[appt.id] = appt
         logger.info("Appointment booked: id=%s pet_id=%s vet_id=%s at=%s", appt.id, pet_id, vet_id, scheduled_at.isoformat())

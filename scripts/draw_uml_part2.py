@@ -42,83 +42,71 @@ def draw_arrow(ax, p1: tuple[float, float], p2: tuple[float, float], color: str 
 
 
 def build_activity_diagram() -> None:
-    """Строит UML-диаграмму деятельности: Онлайн-запись на приём."""
+    """Строит обновлённую UML-диаграмму деятельности (День 7): запись с валидацией и обработкой VetCareError."""
     fig, ax = init_canvas(
-        "UML Диаграмма деятельности (Activity Diagram)",
-        "Бизнес-процесс: Онлайн-запись питомца на приём с проверкой свободных слотов",
-        w=100,
+        "UML Диаграмма деятельности (Activity Diagram) — Версия Дня 7",
+        "Бизнес-процесс онлайн-записи с валидацией (validators.py), генерацией VetCareError и логированием",
+        w=104,
         h=74,
     )
 
     # Свимлейны
-    ax.add_patch(Rectangle((6, 3.5), 44, 62.5, facecolor="#FFFFFF", edgecolor="#CBD5E1", linewidth=1.4, zorder=1))
-    ax.add_patch(Rectangle((50, 3.5), 44, 62.5, facecolor="#F8FAFC", edgecolor="#CBD5E1", linewidth=1.4, zorder=1))
-    ax.add_patch(Rectangle((6, 62.0), 44, 4.0, facecolor="#E2E8F0", edgecolor="#CBD5E1", linewidth=1.4, zorder=2))
-    ax.add_patch(Rectangle((50, 62.0), 44, 4.0, facecolor="#E2E8F0", edgecolor="#CBD5E1", linewidth=1.4, zorder=2))
-    ax.text(28, 64.0, "Свимлейн: Владелец питомца", ha="center", va="center", fontsize=9.2, fontweight="bold", color="#1E293B", zorder=3)
-    ax.text(72, 64.0, "Свимлейн: Система VetCare (Валидаторы и БД)", ha="center", va="center", fontsize=9.2, fontweight="bold", color="#1E293B", zorder=3)
+    ax.add_patch(Rectangle((5, 3.5), 45, 62.5, facecolor="#FFFFFF", edgecolor="#CBD5E1", linewidth=1.4, zorder=1))
+    ax.add_patch(Rectangle((50, 3.5), 49, 62.5, facecolor="#F8FAFC", edgecolor="#CBD5E1", linewidth=1.4, zorder=1))
+    ax.add_patch(Rectangle((5, 62.0), 45, 4.0, facecolor="#E2E8F0", edgecolor="#CBD5E1", linewidth=1.4, zorder=2))
+    ax.add_patch(Rectangle((50, 62.0), 49, 4.0, facecolor="#E2E8F0", edgecolor="#CBD5E1", linewidth=1.4, zorder=2))
+    ax.text(27.5, 64.0, "Свимлейн: Владелец / CLI", ha="center", va="center", fontsize=9.2, fontweight="bold", color="#1E293B", zorder=3)
+    ax.text(74.5, 64.0, "Свимлейн: Фасад VetCareApp, Валидаторы & Логгер", ha="center", va="center", fontsize=9.2, fontweight="bold", color="#1E293B", zorder=3)
 
-    # Начальный узел
-    ax.add_patch(Circle((28, 59.5), 1.0, facecolor="#111827", edgecolor="#111827", zorder=5))
+    ax.add_patch(Circle((27.5, 59.5), 1.0, facecolor="#111827", edgecolor="#111827", zorder=5))
 
-    a1 = draw_action(ax, 28, 54.5, 25, 3.6, "1. Открыть форму онлайн-записи")
-    a2 = draw_action(ax, 28, 48.0, 25, 3.8, "2. Выбрать питомца, услугу,\nврача и дату визита")
-    a3 = draw_action(ax, 72, 48.0, 26, 3.8, "3. Получить график врача\nи исключить занятые слоты")
+    a1 = draw_action(ax, 27.5, 54.5, 27, 3.6, "1. Отправить запрос на запись\n(питомец, врач, услуга, слот)")
+    a2 = draw_action(ax, 74.5, 54.5, 32, 3.8, "2. Проверка типов, диапазонов и\nсетки слотов (validators.py, slots.py)")
 
-    d1 = draw_decision(ax, 72, 41.0, 2.0)
-    ax.text(77.5, 42.3, "Есть свободные окна?", ha="left", fontsize=8.0, fontweight="bold", color="#B45309")
+    d1 = draw_decision(ax, 74.5, 47.0, 2.0)
+    ax.text(68.2, 49.6, "Данные и права валидны?", ha="right", fontsize=8.0, fontweight="bold", color="#B45309")
 
-    a3_alt = draw_action(ax, 28, 41.0, 24, 3.6, "3а. Вывести сообщение\n«Свободного времени нет»", edge="#D97706", fill="#FFFBEB")
-    a4 = draw_action(ax, 72, 34.0, 26, 3.6, "4. Отобразить свободные слоты")
-    a5 = draw_action(ax, 28, 34.0, 25, 3.6, "5. Выбрать удобное время\nи указать комментарий")
-    a6 = draw_action(ax, 28, 27.5, 25, 3.6, "6. Нажать «Подтвердить запись»")
-    a7 = draw_action(ax, 72, 27.5, 26, 3.6, "7. Проверить слот в транзакции БД")
+    # Ветка ошибки Дня 7
+    a_err1 = draw_action(ax, 87.2, 39.2, 21, 3.6, "2а. raise VetCareError\n(Validation / SlotConflict)", edge="#DC2626", fill="#FEF2F2")
+    a_err2 = draw_action(ax, 87.2, 31.8, 21, 3.6, "2б. Записать ERROR в лог\n(application.log + Masking)", edge="#DC2626", fill="#FEF2F2")
+    a_err3 = draw_action(ax, 27.5, 25.8, 28, 3.6, "2в. Показать безопасное user_message\nбез раскрытия технических деталей", edge="#DC2626", fill="#FEF2F2")
 
-    d2 = draw_decision(ax, 72, 20.5, 2.0)
-    ax.text(77.5, 21.8, "Слот свободен?", ha="left", fontsize=8.0, fontweight="bold", color="#B45309")
+    ax.add_patch(Circle((27.5, 19.2), 1.3, facecolor="#FFFFFF", edgecolor="#DC2626", linewidth=1.6, zorder=5))
+    ax.add_patch(Circle((27.5, 19.2), 0.72, facecolor="#DC2626", edgecolor="#DC2626", zorder=6))
 
-    a7_alt = draw_action(ax, 40, 20.5, 23, 3.6, "7а. Отклонить дубль и\nобновить список слотов", edge="#DC2626", fill="#FEF2F2")
+    # Основная успешная ветка
+    a3 = draw_action(ax, 61.5, 39.2, 21, 3.6, "3. Проверить занятость слота\nи принадлежность карты")
+    a4 = draw_action(ax, 61.5, 31.8, 21, 3.6, "4. Создать запись (PENDING)\nи заблокировать слот")
+    a5 = draw_action(ax, 61.5, 20.0, 24, 3.6, "5. Записать INFO в application.log\n(без паролей и токенов)", edge="#2E7D32", fill="#F0FDF4")
+    a6 = draw_action(ax, 61.5, 11.5, 25, 3.6, "6. Освободить ресурсы в finally\n(close_logging() при завершении)")
+    a7 = draw_action(ax, 27.5, 11.5, 27, 3.6, "7. Отобразить подтверждение\nзаявки владельцу", edge="#2E7D32", fill="#F0FDF4")
 
-    a8 = draw_action(ax, 72, 13.5, 26, 3.6, "8. Создать запись (PENDING)\nи заблокировать слот в БД", edge="#2E7D32", fill="#F0FDF4")
-    a9 = draw_action(ax, 28, 13.5, 25, 3.6, "9. Отобразить заявку\nв разделе «Мои записи»", edge="#2E7D32", fill="#F0FDF4")
-    a10 = draw_action(ax, 28, 7.2, 25, 3.4, "10. Обновить расписание\nрегистратуры и врача", edge="#2E7D32", fill="#F0FDF4")
+    ax.add_patch(Circle((27.5, 5.6), 1.35, facecolor="#FFFFFF", edgecolor="#111827", linewidth=1.6, zorder=5))
+    ax.add_patch(Circle((27.5, 5.6), 0.78, facecolor="#111827", edgecolor="#111827", zorder=6))
 
-    # Конечный узел
-    ax.add_patch(Circle((62, 7.2), 1.35, facecolor="#FFFFFF", edgecolor="#111827", linewidth=1.6, zorder=5))
-    ax.add_patch(Circle((62, 7.2), 0.78, facecolor="#111827", edgecolor="#111827", zorder=6))
+    draw_arrow(ax, (27.5, 58.5), a1["top"])
+    draw_arrow(ax, a1["right"], a2["left"])
+    draw_arrow(ax, a2["bottom"], d1["top"])
 
-    # Переходы
-    draw_arrow(ax, (28, 58.5), a1["top"])
-    draw_arrow(ax, a1["bottom"], a2["top"])
-    draw_arrow(ax, a2["right"], a3["left"])
-    draw_arrow(ax, a3["bottom"], d1["top"])
+    # Переходы ветки ошибки
+    ax.plot([d1["right"][0], 87.2, 87.2], [d1["cy"], d1["cy"], a_err1["top"][1]], color="#DC2626", linewidth=1.35, zorder=3)
+    draw_arrow(ax, (87.2, a_err1["top"][1] + 0.3), a_err1["top"], color="#DC2626")
+    ax.text(87.2, 48.3, "[Ошибка / Конфликт]", ha="center", fontsize=7.6, color="#B91C1C", fontweight="bold")
+    draw_arrow(ax, a_err1["bottom"], a_err2["top"], color="#DC2626")
+    # Обход снизу под блоком 4 к 2в
+    ax.plot([87.2, 87.2, 41.5], [a_err2["bottom"][1], 25.8, 25.8], color="#DC2626", linewidth=1.35, zorder=3)
+    draw_arrow(ax, (42.5, 25.8), a_err3["right"], color="#DC2626")
+    draw_arrow(ax, a_err3["bottom"], (27.5, 20.5), color="#DC2626")
 
-    # Ветвление 1
-    draw_arrow(ax, d1["left"], a3_alt["right"], color="#D97706")
-    ax.text(53.0, 42.1, "[Нет окон]", ha="center", fontsize=7.8, color="#B45309", fontweight="bold")
-    # Возврат от 3а к шагу 2
-    ax.plot([a3_alt["left"][0], 11.5, 11.5], [a3_alt["cy"], a3_alt["cy"], a2["cy"]], color="#D97706", linewidth=1.35, zorder=3)
-    draw_arrow(ax, (11.5, a2["cy"]), a2["left"], color="#D97706")
-
-    draw_arrow(ax, d1["bottom"], a4["top"], color="#2E7D32")
-    ax.text(76.2, 37.6, "[Есть окна]", ha="center", fontsize=7.8, color="#15803D", fontweight="bold")
-    draw_arrow(ax, a4["left"], a5["right"])
+    # Успешные переходы
+    ax.plot([d1["left"][0], 61.5, 61.5], [d1["cy"], d1["cy"], a3["top"][1]], color="#15803D", linewidth=1.35, zorder=3)
+    draw_arrow(ax, (61.5, a3["top"][1] + 0.3), a3["top"], color="#15803D")
+    ax.text(63.2, 48.3, "[Корректно]", ha="center", fontsize=7.6, color="#15803D", fontweight="bold")
+    draw_arrow(ax, a3["bottom"], a4["top"])
+    draw_arrow(ax, a4["bottom"], a5["top"])
     draw_arrow(ax, a5["bottom"], a6["top"])
-    draw_arrow(ax, a6["right"], a7["left"])
-    draw_arrow(ax, a7["bottom"], d2["top"])
-
-    # Ветвление 2
-    draw_arrow(ax, d2["left"], a7_alt["right"], color="#DC2626")
-    ax.text(60.5, 21.6, "[Слот занят]", ha="center", fontsize=7.8, color="#B91C1C", fontweight="bold")
-    # Возврат от 7а к шагу 5 (выбор другого слота)
-    ax.plot([a7_alt["left"][0], 10.0, 10.0], [a7_alt["cy"], a7_alt["cy"], a5["cy"]], color="#DC2626", linewidth=1.35, zorder=3)
-    draw_arrow(ax, (10.0, a5["cy"]), a5["left"], color="#DC2626")
-
-    draw_arrow(ax, d2["bottom"], a8["top"], color="#2E7D32")
-    ax.text(76.5, 17.1, "[Свободен]", ha="center", fontsize=7.8, color="#15803D", fontweight="bold")
-    draw_arrow(ax, a8["left"], a9["right"])
-    draw_arrow(ax, a9["bottom"], a10["top"])
-    draw_arrow(ax, a10["right"], (60.6, 7.2))
+    draw_arrow(ax, a6["left"], a7["right"])
+    draw_arrow(ax, a7["bottom"], (27.5, 6.95))
 
     save_canvas(fig, "activity.png")
 
@@ -212,43 +200,34 @@ def draw_comm_obj(ax, cx: float, cy: float, w: float, h: float, name: str, role:
 
 
 def build_communication_diagram() -> None:
-    """Строит UML-диаграмму кооперации для сценария онлайн-бронирования слота."""
+    """Строит обновлённую UML-диаграмму кооперации (День 7): обработка и логирование исключений."""
     fig, ax = init_canvas(
-        "UML Диаграмма кооперации (Communication Diagram)",
-        "Сценарий: Онлайн-запись на приём, проверка пересечений слота и сохранение в БД",
-        w=100,
-        h=62,
+        "UML Диаграмма кооперации (Communication Diagram) — Версия Дня 7",
+        "Взаимодействие CLI, Фасада, Валидаторов, Сервисов и Логгера при возникновении исключений",
+        w=104,
+        h=64,
     )
 
-    o_browser = draw_comm_obj(ax, 10.5, 30.0, 16.5, 7.5, ":OwnerBrowser", "(Клиент / Форма записи)", "#0277BD")
-    o_router = draw_comm_obj(ax, 38.0, 44.5, 18.5, 7.5, ":AppointmentRouter", "(FastAPI & RBAC)", "#C62828")
-    o_service = draw_comm_obj(ax, 81.0, 44.5, 19.0, 7.5, ":ScheduleService", "(Бизнес-логика слотов)", "#1565C0")
-    o_repo = draw_comm_obj(ax, 81.0, 15.5, 19.0, 7.5, ":AppointmentRepo", "(SQLAlchemy ORM)", "#6A1B9A")
-    o_db = draw_comm_obj(ax, 38.0, 15.5, 18.5, 7.5, ":SQLiteDatabase", "(vetcare.db / ACID)", "#1E293B")
+    o_cli = draw_comm_obj(ax, 11.0, 32.0, 16.5, 7.5, ":CLIEntryPoint", "(main.py / _execute_cli_action)", "#0277BD")
+    o_app = draw_comm_obj(ax, 40.0, 46.0, 20.0, 7.5, ":VetCareApp", "(Facade & Auth RBAC)", "#C62828")
+    o_sched = draw_comm_obj(ax, 81.0, 46.0, 20.5, 7.5, ":ScheduleService", "(Slots & Validators)", "#1565C0")
+    o_emkp = draw_comm_obj(ax, 81.0, 14.0, 20.5, 7.5, ":EmkpService", "(ЭМКП & Вакцинация)", "#2E7D32")
+    o_log = draw_comm_obj(ax, 40.0, 14.0, 20.0, 7.5, ":Logger & MaskFilter", "(application.log)", "#0F766E")
 
-    # Линии связей (links)
-    ax.plot([o_browser["right"][0], o_router["left"][0]], [o_browser["cy"] + 1.2, o_router["cy"]], color="#334155", linewidth=1.6, zorder=2)
-    ax.plot([o_router["right"][0], o_service["left"][0]], [o_router["cy"], o_service["cy"]], color="#334155", linewidth=1.6, zorder=2)
-    ax.plot([o_service["cx"], o_repo["cx"]], [o_service["bottom"][1], o_repo["top"][1]], color="#334155", linewidth=1.6, zorder=2)
-    ax.plot([o_repo["left"][0], o_db["right"][0]], [o_repo["cy"], o_db["cy"]], color="#334155", linewidth=1.6, zorder=2)
+    ax.plot([o_cli["right"][0], o_app["left"][0]], [o_cli["cy"] + 1.2, o_app["cy"]], color="#334155", linewidth=1.6, zorder=2)
+    ax.plot([o_app["right"][0], o_sched["left"][0]], [o_app["cy"], o_sched["cy"]], color="#334155", linewidth=1.6, zorder=2)
+    ax.plot([o_sched["cx"], o_emkp["cx"]], [o_sched["bottom"][1], o_emkp["top"][1]], color="#334155", linewidth=1.6, zorder=2)
+    ax.plot([o_app["cx"], o_log["cx"]], [o_app["bottom"][1], o_log["top"][1]], color="#0F766E", linewidth=1.6, zorder=2)
+    ax.plot([o_cli["cx"], o_cli["cx"], o_log["left"][0]], [o_cli["bottom"][1], o_log["cy"], o_log["cy"]], color="#DC2626", linewidth=1.4, zorder=2)
 
     lbl_bg = {"boxstyle": "round,pad=0.18", "facecolor": "white", "edgecolor": "none", "alpha": 0.92}
 
-    # Сообщения между Browser и Router
-    ax.text(19.5, 42.2, "1: POST /appointments\n(petId, vetId, slot) ↗", ha="center", fontsize=7.8, color="#0277BD", fontweight="bold", bbox=lbl_bg)
-    ax.text(28.5, 33.8, "↙ 8: 303 Redirect\n/my-appointments", ha="center", fontsize=7.8, color="#15803D", fontweight="bold", bbox=lbl_bg)
-
-    # Сообщения между Router и Service
-    ax.text(59.4, 47.4, "2: bookSlot(user, petId, vetId, slot) →", ha="center", fontsize=7.8, color="#1565C0", fontweight="bold", bbox=lbl_bg)
-    ax.text(59.4, 41.3, "← 7: return AppointmentDTO (PENDING)", ha="center", fontsize=7.8, color="#15803D", fontweight="bold", bbox=lbl_bg)
-
-    # Сообщения между Service и Repo
-    ax.text(82.8, 31.8, "3: checkSlotOverlap(vetId, slot) ↓\n5: createAppointment(dto) ↓", ha="left", fontsize=7.8, color="#6A1B9A", fontweight="bold", bbox=lbl_bg)
-    ax.text(79.2, 26.8, "↑ 6: AppointmentEntity", ha="right", fontsize=7.8, color="#15803D", fontweight="bold", bbox=lbl_bg)
-
-    # Сообщения между Repo и SQLiteDB
-    ax.text(59.4, 19.6, "← 3.1: SELECT COUNT(*) FROM appointments\n← 5.1: INSERT INTO appointments", ha="center", fontsize=7.6, color="#1E293B", fontweight="bold", bbox=lbl_bg)
-    ax.text(59.4, 12.0, "4: count == 0 (слот свободен) →", ha="center", fontsize=7.6, color="#15803D", fontweight="bold", bbox=lbl_bg)
+    ax.text(22.0, 43.0, "1: book_appointment / add_pet ↗", ha="center", fontsize=7.8, color="#0277BD", fontweight="bold", bbox=lbl_bg)
+    ax.text(60.5, 48.5, "2: validate & book_slot() →", ha="center", fontsize=7.8, color="#1565C0", fontweight="bold", bbox=lbl_bg)
+    ax.text(60.5, 43.2, "← 2.1: raise ValidationError / SlotConflictError", ha="center", fontsize=7.8, color="#DC2626", fontweight="bold", bbox=lbl_bg)
+    ax.text(82.5, 30.0, "3: get_pet(pet_id) ↓\n← 3.1: raise NotFoundError", ha="left", fontsize=7.8, color="#2E7D32", fontweight="bold", bbox=lbl_bg)
+    ax.text(41.5, 30.0, "4: logger.error(err.message) ↓\n4.1: sanitize_log_text() ↓\n5: close_logging() [finally] ↓", ha="left", fontsize=7.6, color="#0F766E", fontweight="bold", bbox=lbl_bg)
+    ax.text(20.0, 11.4, "← 6: вернуть безопасное err.user_message", ha="center", fontsize=7.6, color="#DC2626", fontweight="bold", bbox=lbl_bg)
 
     save_canvas(fig, "communication.png")
 
