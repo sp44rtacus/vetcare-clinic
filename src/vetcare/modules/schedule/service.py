@@ -1,0 +1,205 @@
+"""Сервис онлайн-записи, контроля накладок и управления статусами приёмов."""
+
+from dataclasses import replace
+from datetime import date, datetime
+import uuid
+
+from vetcare.domain.entities import (
+    ACTIVE_SLOT_STATUSES,
+    VALID_APPOINTMENT_TRANSITIONS,
+    Appointment,
+    AppointmentStatus,
+    MedicalRecord,
+    UserRole,
+)
+from vetcare.domain.exceptions import (
+    InvalidStatusTransitionError,
+    NotFoundError,
+    PermissionDeniedError,
+    SlotConflictError,
+)
+from vetcare.modules.auth.service import AuthService
+from vetcare.modules.emkp.service import EmkpService
+from vetcare.modules.schedule.slots import filter_free_slots, generate_daily_slots
+
+
+class ScheduleService:
+    """Управляет расписанием врачей, бронированием слотов и жизненным циклом визита."""
+
+    def __init__(
+        self,
+        auth_service: AuthService,
+        emkp_service: EmkpService,
+        start_hour: int = 9,
+        end_hour: int = 20,
+        slot_minutes: int = 30,
+    ) -> None:
+        self._auth = auth_service
+        self._emkp = emkp_service
+        self._start_hour = start_hour
+        self._end_hour = end_hour
+        self._slot_minutes = slot_minutes
+        self._appointments: dict[str, Appointment] = {}
+
+    def get_appointment(self, appointment_id: str) -> Appointment:
+        """Возвращает запись на приём по ID."""
+        appt = self._appointments.get(appointment_id)
+        if appt is None:
+            raise NotFoundError(f"Запись на приём {appointment_id} не найдена.")
+        return appt
+
+    def get_free_slots(self, vet_id: str, target_date: date) -> list[datetime]:
+        """Возвращает свободные слоты выбранного врача на указанную дату."""
+        vet = self._auth.get_user(vet_id)
+        if vet.role != UserRole.VET:
+            raise NotFoundError(f"Специалист {vet_id} не является ветеринарным врачом.")
+        all_slots = generate_daily_slots(
+            target_date,
+            start_hour=self._start_hour,
+            end_hour=self._end_hour,
+            slot_minutes=self._slot_minutes,
+        )
+        occupied = {
+            a.scheduled_at
+            for a in self._appointments.values()
+            if a.vet_id == vet_id and a.status in ACTIVE_SLOT_STATUSES
+        }
+        return filter_free_slots(all_slots, occupied)
+
+    def _ensure_slot_free(self, vet_id: str, scheduled_at: datetime, exclude_id: str = "") -> None:
+        """Проверяет отсутствие пересечений у врача на заданное время."""
+        for appt in self._appointments.values():
+            if appt.id == exclude_id:
+                continue
+            if (
+                appt.vet_id == vet_id
+                and appt.scheduled_at == scheduled_at
+                and appt.status in ACTIVE_SLOT_STATUSES
+            ):
+                raise SlotConflictError(
+                    f"Слот {scheduled_at.strftime('%Y-%m-%d %H:%M')} у врача уже занят."
+                )
+
+    def _transition(self, appt: Appointment, target_status: AppointmentStatus) -> Appointment:
+        """Выполняет валидируемый переход статуса записи по матрице State Machine."""
+        allowed = VALID_APPOINTMENT_TRANSITIONS.get(appt.status, set())
+        if target_status not in allowed:
+            raise InvalidStatusTransitionError(
+                f"Недопустимый переход статуса: {appt.status.value} -> {target_status.value}."
+            )
+        updated = replace(appt, status=target_status)
+        self._appointments[appt.id] = updated
+        return updated
+
+    def book_appointment(
+        self,
+        pet_id: str,
+        vet_id: str,
+        service_id: str,
+        scheduled_at: datetime,
+        actor_id: str,
+        actor_role: UserRole,
+        notes: str = "",
+    ) -> Appointment:
+        """Создаёт запись на приём со статусом PENDING после проверки прав и слота."""
+        if actor_role not in (UserRole.OWNER, UserRole.ADMIN):
+            raise PermissionDeniedError("Запись на приём доступна только Владельцу или Администратору.")
+
+        pet = self._emkp.get_pet(pet_id)
+        if actor_role == UserRole.OWNER and pet.owner_id != actor_id:
+            raise PermissionDeniedError("Нельзя записать на приём чужого питомца.")
+
+        vet = self._auth.get_user(vet_id)
+        if vet.role != UserRole.VET:
+            raise NotFoundError(f"Пользователь {vet_id} не является ветеринарным врачом.")
+
+        self._ensure_slot_free(vet_id, scheduled_at)
+        appt = Appointment(
+            id=f"apt_{uuid.uuid4().hex[:8]}",
+            pet_id=pet_id,
+            vet_id=vet_id,
+            service_id=service_id,
+            scheduled_at=scheduled_at,
+            status=AppointmentStatus.PENDING,
+            notes=notes.strip(),
+        )
+        self._appointments[appt.id] = appt
+        return appt
+
+    def confirm_appointment(self, appointment_id: str, actor_role: UserRole) -> Appointment:
+        """Подтверждает заявку в регистратуре (только Администратор)."""
+        if actor_role != UserRole.ADMIN:
+            raise PermissionDeniedError("Подтверждать запись может только Администратор.")
+        return self._transition(self.get_appointment(appointment_id), AppointmentStatus.CONFIRMED)
+
+    def reschedule_appointment(
+        self,
+        appointment_id: str,
+        new_dt: datetime,
+        actor_role: UserRole,
+    ) -> Appointment:
+        """Переносит подтверждённую запись на новый свободный слот (только Администратор)."""
+        if actor_role != UserRole.ADMIN:
+            raise PermissionDeniedError("Переносить запись может только Администратор.")
+        appt = self.get_appointment(appointment_id)
+        if appt.status != AppointmentStatus.CONFIRMED:
+            raise InvalidStatusTransitionError("Перенос доступен только для подтверждённых записей.")
+        self._ensure_slot_free(appt.vet_id, new_dt, exclude_id=appt.id)
+        updated = replace(appt, scheduled_at=new_dt)
+        self._appointments[appt.id] = updated
+        return updated
+
+    def cancel_appointment(
+        self,
+        appointment_id: str,
+        actor_id: str,
+        actor_role: UserRole,
+    ) -> Appointment:
+        """Отменяет запись на приём и освобождает временной слот."""
+        if actor_role not in (UserRole.OWNER, UserRole.ADMIN):
+            raise PermissionDeniedError("Отменять запись может Владелец или Администратор.")
+        appt = self.get_appointment(appointment_id)
+        if actor_role == UserRole.OWNER:
+            pet = self._emkp.get_pet(appt.pet_id)
+            if pet.owner_id != actor_id:
+                raise PermissionDeniedError("Владелец может отменять только свои записи.")
+        return self._transition(appt, AppointmentStatus.CANCELLED)
+
+    def start_visit(self, appointment_id: str, vet_id: str, actor_role: UserRole) -> Appointment:
+        """Начинает приём пациента (только назначенный Ветеринарный врач)."""
+        if actor_role != UserRole.VET:
+            raise PermissionDeniedError("Начать приём может только Ветеринарный врач.")
+        appt = self.get_appointment(appointment_id)
+        if appt.vet_id != vet_id:
+            raise PermissionDeniedError("Врач может начать только назначенный ему приём.")
+        return self._transition(appt, AppointmentStatus.IN_PROGRESS)
+
+    def complete_visit(
+        self,
+        appointment_id: str,
+        vet_id: str,
+        actor_role: UserRole,
+        complaints: str,
+        diagnosis: str,
+        prescriptions: str,
+    ) -> tuple[Appointment, MedicalRecord]:
+        """Фиксирует протокол осмотра через EmkpService и переводит визит в COMPLETED."""
+        if actor_role != UserRole.VET:
+            raise PermissionDeniedError("Завершить приём и сохранить протокол может только Ветеринарный врач.")
+        appt = self.get_appointment(appointment_id)
+        if appt.vet_id != vet_id:
+            raise PermissionDeniedError("Врач не может завершить чужой приём.")
+        if appt.status != AppointmentStatus.IN_PROGRESS:
+            raise InvalidStatusTransitionError("Завершить можно только приём в статусе IN_PROGRESS.")
+
+        record = self._emkp.add_medical_record(
+            appointment_id=appt.id,
+            pet_id=appt.pet_id,
+            vet_id=vet_id,
+            actor_role=actor_role,
+            complaints=complaints,
+            diagnosis=diagnosis,
+            prescriptions=prescriptions,
+        )
+        completed = self._transition(appt, AppointmentStatus.COMPLETED)
+        return completed, record

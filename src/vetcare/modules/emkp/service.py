@@ -1,0 +1,187 @@
+"""Сервис управления электронными картами питомцев, осмотрами и прививками."""
+
+from dataclasses import replace
+from datetime import date, datetime, timezone
+import uuid
+
+from vetcare.domain.entities import (
+    MedicalRecord,
+    PetCard,
+    UserRole,
+    VaccinationRecord,
+)
+from vetcare.domain.exceptions import (
+    NotFoundError,
+    PermissionDeniedError,
+    ValidationError,
+)
+from vetcare.modules.emkp.validation import (
+    calculate_next_due_date,
+    get_vaccination_status,
+    validate_pet_input,
+)
+
+
+class EmkpService:
+    """Обеспечивает ведение ЭМКП, протоколов лечения и графика вакцинации."""
+
+    def __init__(self) -> None:
+        self._pets: dict[str, PetCard] = {}
+        self._records: dict[str, MedicalRecord] = {}
+        self._vaccinations: dict[str, VaccinationRecord] = {}
+
+    def create_pet(
+        self,
+        owner_id: str,
+        name: str,
+        species: str,
+        breed: str,
+        birth_date: date,
+        weight_kg: float,
+        actor_id: str,
+        actor_role: UserRole,
+        allergies: str = "",
+    ) -> PetCard:
+        """Создаёт электронную карту питомца с проверкой прав доступа и валидацией."""
+        if actor_role == UserRole.GUEST:
+            raise PermissionDeniedError("Гость не может создавать карты питомцев.")
+        if actor_role == UserRole.OWNER and actor_id != owner_id:
+            raise PermissionDeniedError("Владелец может добавлять только своих питомцев.")
+
+        validate_pet_input(name, species, birth_date, weight_kg)
+        pet = PetCard(
+            id=f"pet_{uuid.uuid4().hex[:8]}",
+            owner_id=owner_id,
+            name=name.strip(),
+            species=species.strip(),
+            breed=breed.strip(),
+            birth_date=birth_date,
+            weight_kg=round(weight_kg, 2),
+            allergies=allergies.strip(),
+        )
+        self._pets[pet.id] = pet
+        return pet
+
+    def get_pet(self, pet_id: str) -> PetCard:
+        """Возвращает карту питомца по ID."""
+        pet = self._pets.get(pet_id)
+        if pet is None:
+            raise NotFoundError(f"Электронная карта питомца {pet_id} не найдена.")
+        return pet
+
+    def update_pet_weight(
+        self,
+        pet_id: str,
+        new_weight_kg: float,
+        actor_id: str,
+        actor_role: UserRole,
+    ) -> PetCard:
+        """Обновляет массу тела питомца в ЭМКП."""
+        pet = self.get_pet(pet_id)
+        if actor_role == UserRole.GUEST:
+            raise PermissionDeniedError("Доступ запрещён для роли Гость.")
+        if actor_role == UserRole.OWNER and pet.owner_id != actor_id:
+            raise PermissionDeniedError("Нельзя редактировать карту чужого питомца.")
+
+        validate_pet_input(pet.name, pet.species, pet.birth_date, new_weight_kg)
+        updated = replace(pet, weight_kg=round(new_weight_kg, 2))
+        self._pets[pet_id] = updated
+        return updated
+
+    def search_pets(self, query: str, actor_role: UserRole) -> list[PetCard]:
+        """Ищет карты питомцев по кличке или виду (для врача и администратора)."""
+        if actor_role not in (UserRole.VET, UserRole.ADMIN):
+            raise PermissionDeniedError("Поиск по общей базе ЭМКП доступен только персоналу клиники.")
+        q = query.strip().lower()
+        if not q:
+            return list(self._pets.values())
+        return [
+            pet
+            for pet in self._pets.values()
+            if q in pet.name.lower() or q in pet.species.lower() or q in pet.breed.lower()
+        ]
+
+    def add_medical_record(
+        self,
+        appointment_id: str,
+        pet_id: str,
+        vet_id: str,
+        actor_role: UserRole,
+        complaints: str,
+        diagnosis: str,
+        prescriptions: str,
+    ) -> MedicalRecord:
+        """Фиксирует протокол осмотра и врачебные назначения (только Ветеринарный врач)."""
+        if actor_role != UserRole.VET:
+            raise PermissionDeniedError("Оформлять диагноз и назначения может только Ветеринарный врач.")
+        self.get_pet(pet_id)
+        if not diagnosis.strip():
+            raise ValidationError("Поле клинического диагноза обязательно для заполнения.")
+
+        record = MedicalRecord(
+            id=f"med_{uuid.uuid4().hex[:8]}",
+            appointment_id=appointment_id,
+            pet_id=pet_id,
+            vet_id=vet_id,
+            complaints=complaints.strip(),
+            diagnosis=diagnosis.strip(),
+            prescriptions=prescriptions.strip(),
+            created_at=datetime.now(timezone.utc),
+        )
+        self._records[record.id] = record
+        return record
+
+    def add_vaccination(
+        self,
+        pet_id: str,
+        vet_id: str,
+        actor_role: UserRole,
+        vaccine_name: str,
+        batch_series: str,
+        administered_at: date,
+        interval_days: int = 365,
+    ) -> VaccinationRecord:
+        """Вносит запись о прививке и рассчитывает дату следующей ревакцинации."""
+        if actor_role != UserRole.VET:
+            raise PermissionDeniedError("Вносить сведения о вакцинации может только Ветеринарный врач.")
+        self.get_pet(pet_id)
+        if not vaccine_name.strip() or not batch_series.strip():
+            raise ValidationError("Необходимо указать наименование вакцины и серию препарата.")
+
+        next_due = calculate_next_due_date(administered_at, interval_days)
+        vac = VaccinationRecord(
+            id=f"vac_{uuid.uuid4().hex[:8]}",
+            pet_id=pet_id,
+            vet_id=vet_id,
+            vaccine_name=vaccine_name.strip(),
+            batch_series=batch_series.strip(),
+            administered_at=administered_at,
+            next_due_date=next_due,
+        )
+        self._vaccinations[vac.id] = vac
+        return vac
+
+    def get_pet_history(
+        self,
+        pet_id: str,
+        actor_id: str,
+        actor_role: UserRole,
+        today: date | None = None,
+    ) -> dict:
+        """Возвращает карту питомца, историю осмотров и график прививок со статусами сроков."""
+        pet = self.get_pet(pet_id)
+        if actor_role == UserRole.GUEST:
+            raise PermissionDeniedError("Гость не имеет доступа к электронным картам.")
+        if actor_role == UserRole.OWNER and pet.owner_id != actor_id:
+            raise PermissionDeniedError("Доступ разрешён только к картам собственных питомцев.")
+
+        records = [r for r in self._records.values() if r.pet_id == pet_id]
+        vaccinations = [
+            {
+                "record": v,
+                "due_status": get_vaccination_status(v.next_due_date, today=today),
+            }
+            for v in self._vaccinations.values()
+            if v.pet_id == pet_id
+        ]
+        return {"pet": pet, "medical_records": records, "vaccinations": vaccinations}
