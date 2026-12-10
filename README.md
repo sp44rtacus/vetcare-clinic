@@ -56,6 +56,10 @@
 
 ## Документация проекта
 
+- **Пользовательская и установочная документация (День 14):**
+  - [Руководство пользователя (`docs/USER_GUIDE.md`)](docs/USER_GUIDE.md)
+  - [Инструкция по установке и настройке (`docs/INSTALLATION_GUIDE.md`)](docs/INSTALLATION_GUIDE.md)
+  - [Диагностика и устранение ошибок (`docs/TROUBLESHOOTING.md`)](docs/TROUBLESHOOTING.md)
 - [Стандарты кодирования (`CODING_STANDARDS.md`)](docs/CODING_STANDARDS.md)
 - **Инспекция кода и рефакторинг Дня 11:**
   - [Чек-лист инспекции (`CODE_REVIEW_CHECKLIST.md` — 30 пунктов)](docs/CODE_REVIEW_CHECKLIST.md)
@@ -105,6 +109,11 @@ vetcare-clinic/
 │   ├── metrics/                    # Метрики качества, производительности и UX (День 12)
 │   ├── testing/                    # Тестовая документация, баг-репорты и скриншоты (Дни 8–9)
 │   ├── CODING_STANDARDS.md         # Стандарты кодирования проекта
+│   ├── GIT_WORKFLOW.md             # Регламент ветвления Git Flow
+│   ├── INSTALLATION_GUIDE.md       # Инструкция по установке и запуску (День 14)
+│   ├── RELEASE_NOTES.md            # Примечания к релизу v1.0.0
+│   ├── TROUBLESHOOTING.md          # Справочник диагностики и устранения ошибок (День 14)
+│   ├── USER_GUIDE.md               # Руководство пользователя с 5 скриншотами (День 14)
 │   ├── requirements.md             # Функциональные (FR) и нефункциональные (NFR) требования
 │   ├── use-case.md                 # Сценарии вариантов использования
 │   └── use-case-diagram.png        # UML-диаграмма Use Case
@@ -125,7 +134,7 @@ vetcare-clinic/
 │       ├── static/                 # CSS-стили и ассеты
 │       ├── app.py                  # Фасад интеграции VetCareApp (DI + Session Context)
 │       └── main.py                 # Единая точка входа (--demo / --interactive)
-├── tests/                          # Автоматические и модульные тесты (pytest: 75 passed, coverage: 89%)
+├── tests/                          # Автоматические и модульные тесты (pytest: 76 passed, coverage: 89%)
 ├── .gitignore
 ├── CHANGELOG.md                    # Журнал изменений релиза v1.0.0
 ├── LICENSE
@@ -151,7 +160,16 @@ vetcare-clinic/
 - [x] **День 11:** Инспекция исходного кода (чек-лист 30 пунктов), статический анализ `Ruff` (`63 -> 0` замечаний), рефакторинг (`Extract Method`, удаление дубликатов, константы, `StrEnum`) и проверка (`70/70 passed`).
 - [x] **День 12:** Оценка качества ПО по 12 метрикам (AST/Маккейб, тестирование, 5 замеров производительности, UX CLI) и повышение покрытия `AuthService` до `100%` (`89%` по проекту, `73/73 passed`).
 - [x] **День 13:** Стратегия ветвления Git Flow (`GIT_WORKFLOW.md`), функциональные ветки, Pull Request `#1`, разрешение конфликта слияния, `CHANGELOG.md`, тег и GitHub Release `v1.0.0` (`75/75 passed`).
-- [ ] **День 14:** Разработка пользовательской документации и руководства по запуску.
+- [x] **День 14:** Пользовательская документация (`USER_GUIDE.md`), инструкция по установке (`INSTALLATION_GUIDE.md`), диагностика ошибок (`TROUBLESHOOTING.md`), обновление `README.md` и проверка в чистой среде (`76/76 passed`).
+
+---
+
+## Системные требования
+
+- **ОС:** Windows 10/11, Ubuntu 22.04+, или macOS 13+
+- **Python:** `3.12` или выше
+- **Ресурсы:** 2-ядерный CPU, от 512 МБ ОЗУ, от 100 МБ на диске, права на запись `application.log`
+- **Подробности:** см. [Инструкцию по установке (`docs/INSTALLATION_GUIDE.md`)](docs/INSTALLATION_GUIDE.md) и [Руководство пользователя (`docs/USER_GUIDE.md`)](docs/USER_GUIDE.md)
 
 ---
 
@@ -161,5 +179,6 @@ vetcare-clinic/
 python src/vetcare/main.py --version                           # Вывод версии: VetCare 1.0.0
 python -m ruff check src tests config                       # Статический анализ (0 замечаний)
 python src/vetcare/main.py                                    # Сквозной прогон 5 сценариев (--demo)
-python -m pytest -v --cov=src/vetcare --cov-branch            # Все 75 тестов + отчёт о покрытии (89%)
+python src/vetcare/main.py --interactive                       # Интерактивное меню CLI
+python -m pytest -v --cov=src/vetcare --cov-branch            # Все 76 тестов + отчёт о покрытии (89%)
 ```
