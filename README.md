@@ -89,6 +89,10 @@
   - [Отчёт по покрытию кода и CI (`COVERAGE_REPORT.md`)](docs/testing/COVERAGE_REPORT.md)
   - Скриншоты тестирования и GitHub Actions: `docs/testing/screenshots/`
 - [Конфигурация CI GitHub Actions (`.github/workflows/tests.yml`)](.github/workflows/tests.yml)
+- **Материалы защиты проекта (`presentation/` — День 15):**
+  - [Презентация защиты проекта (`Project_Presentation.pptx` — 15 слайдов)](presentation/Project_Presentation.pptx)
+  - [Текст выступления по слайдам (`Speech.docx` — ~8 мин 40 сек)](presentation/Speech.docx)
+  - [Подготовка к вопросам комиссии (`Defense_Questions.docx` — 18 вопросов)](presentation/Defense_Questions.docx)
 - **Комплект диаграмм Дня 3 (`docs/diagrams/`):**
   - UML: [class.png](docs/diagrams/class.png), [component.png](docs/diagrams/component.png), [deployment.png](docs/diagrams/deployment.png), [activity.png](docs/diagrams/activity.png), [state-machine.png](docs/diagrams/state-machine.png), [communication.png](docs/diagrams/communication.png)
   - IDEF0: [idef0-a-0.png](docs/diagrams/idef0-a-0.png), [idef0-a0.png](docs/diagrams/idef0-a0.png)
@@ -118,6 +122,10 @@ vetcare-clinic/
 │   ├── use-case.md                 # Сценарии вариантов использования
 │   └── use-case-diagram.png        # UML-диаграмма Use Case
 ├── scripts/                        # Вспомогательные скрипты (диаграммы и генерация отчётов)
+├── presentation/                   # Материалы публичной защиты проекта (День 15)
+│   ├── Project_Presentation.pptx   # Презентация из 15 слайдов (16:9)
+│   ├── Speech.docx                 # Текст выступления с таймингом по слайдам
+│   └── Defense_Questions.docx      # 18 вопросов комиссии с ответами
 ├── src/                            # Исходный код веб-приложения
 │   └── vetcare/
 │       ├── domain/                 # Доменные сущности, статусы, validators.py и exceptions.py
@@ -134,7 +142,7 @@ vetcare-clinic/
 │       ├── static/                 # CSS-стили и ассеты
 │       ├── app.py                  # Фасад интеграции VetCareApp (DI + Session Context)
 │       └── main.py                 # Единая точка входа (--demo / --interactive)
-├── tests/                          # Автоматические и модульные тесты (pytest: 76 passed, coverage: 89%)
+├── tests/                          # Автоматические и модульные тесты (pytest: 77 passed, coverage: 89%)
 ├── .gitignore
 ├── CHANGELOG.md                    # Журнал изменений релиза v1.0.0
 ├── LICENSE
@@ -161,6 +169,7 @@ vetcare-clinic/
 - [x] **День 12:** Оценка качества ПО по 12 метрикам (AST/Маккейб, тестирование, 5 замеров производительности, UX CLI) и повышение покрытия `AuthService` до `100%` (`89%` по проекту, `73/73 passed`).
 - [x] **День 13:** Стратегия ветвления Git Flow (`GIT_WORKFLOW.md`), функциональные ветки, Pull Request `#1`, разрешение конфликта слияния, `CHANGELOG.md`, тег и GitHub Release `v1.0.0` (`75/75 passed`).
 - [x] **День 14:** Пользовательская документация (`USER_GUIDE.md`), инструкция по установке (`INSTALLATION_GUIDE.md`), диагностика ошибок (`TROUBLESHOOTING.md`), обновление `README.md` и проверка в чистой среде (`76/76 passed`).
+- [x] **День 15:** Презентация защиты (`Project_Presentation.pptx`, 15 слайдов), текст выступления (`Speech.docx`), 18 вопросов комиссии (`Defense_Questions.docx`), сценарий демонстрации, репетиция и финальная проверка (`77/77 passed`).
 
 ---
 
@@ -180,5 +189,5 @@ python src/vetcare/main.py --version                           # Вывод ве
 python -m ruff check src tests config                       # Статический анализ (0 замечаний)
 python src/vetcare/main.py                                    # Сквозной прогон 5 сценариев (--demo)
 python src/vetcare/main.py --interactive                       # Интерактивное меню CLI
-python -m pytest -v --cov=src/vetcare --cov-branch            # Все 76 тестов + отчёт о покрытии (89%)
+python -m pytest -v --cov=src/vetcare --cov-branch            # Все 77 тестов + отчёт о покрытии (89%)
 ```

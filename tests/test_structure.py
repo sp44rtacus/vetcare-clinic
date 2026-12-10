@@ -127,3 +127,12 @@ def test_day14_user_and_installation_docs_exist() -> None:
         path = docs_dir / filename
         assert path.is_file(), f"Missing Day 14 doc: {filename}"
         assert path.stat().st_size > 1_000, f"Day 14 doc seems empty: {filename}"
+
+
+def test_day15_defense_materials_exist() -> None:
+    """Проверяет наличие презентации, текста речи и вопросов комиссии (День 15)."""
+    pres_dir = Path(__file__).resolve().parent.parent / "presentation"
+    for filename in ("Project_Presentation.pptx", "Speech.docx", "Defense_Questions.docx"):
+        path = pres_dir / filename
+        assert path.is_file(), f"Missing Day 15 artifact: {filename}"
+        assert path.stat().st_size > 10_000, f"Day 15 artifact too small: {filename}"
