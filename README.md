@@ -4,7 +4,7 @@
 
 Проект выполняется в рамках практической работы по специальности **09.02.07 «Информационные системы и программирование»** (группа **ИСП 431**, студент **Ундун С. А.**).
 
-**Текущий статус:** `День 9 завершён` — проведено ручное и негативное тестирование (`18/18` тест-кейсов, `8/8` негативных проверок), оформлены 5 баг-репортов (`BUG_REPORTS.md`), все 5 дефектов исправлены в ветке `fix/manual-testing` и подтверждены регрессионными тестами (`38/38 passed`).
+**Текущий статус:** `День 10 завершён` — настроена среда модульного тестирования (`pytest` + `pytest-cov`), написаны `30` модульных параметризованных тестов (`tests/test_unit_day10.py`, всего `69/69 passed`), достигнуто покрытие кода `87.9%` Statements / `71.1%` Branches / `90.2%` Functions (`85%` по `pytest-cov`), настроен и проверен на успех/ошибку CI в GitHub Actions (`.github/workflows/tests.yml`).
 
 ---
 
@@ -60,14 +60,17 @@
 - [Спецификация требований (FR и NFR)](docs/requirements.md)
 - [Диаграмма вариантов использования (Use Case) и сценарии](docs/use-case.md)
 - [UML-диаграмма Use Case (PNG)](docs/use-case-diagram.png)
-- **Тестовая документация Дней 8–9 (`docs/testing/`):**
+- **Тестовая документация Дней 8–10 (`docs/testing/`):**
   - [Стратегия тестирования (`TEST_STRATEGY.md`)](docs/testing/TEST_STRATEGY.md)
   - [Тестовые сценарии (`TEST_SCENARIOS.md` — 12 сценариев)](docs/testing/TEST_SCENARIOS.md)
   - [Тест-кейсы (`TEST_CASES.md` — 18 кейсов)](docs/testing/TEST_CASES.md)
   - [Матрица трассируемости и покрытие (`TRACEABILITY_MATRIX.md`)](docs/testing/TRACEABILITY_MATRIX.md)
   - [Отчёт о выполнении ручного тестирования (`TEST_EXECUTION_REPORT.md`)](docs/testing/TEST_EXECUTION_REPORT.md)
   - [Журнал баг-репортов и классификация (`BUG_REPORTS.md` — 5 дефектов)](docs/testing/BUG_REPORTS.md)
-  - Скриншоты ручного прогона и исправлений: `docs/testing/screenshots/`
+  - [Отчёт по модульному тестированию (`UNIT_TEST_REPORT.md`)](docs/testing/UNIT_TEST_REPORT.md)
+  - [Отчёт по покрытию кода и CI (`COVERAGE_REPORT.md`)](docs/testing/COVERAGE_REPORT.md)
+  - Скриншоты тестирования и GitHub Actions: `docs/testing/screenshots/`
+- [Конфигурация CI GitHub Actions (`.github/workflows/tests.yml`)](.github/workflows/tests.yml)
 - **Комплект диаграмм Дня 3 (`docs/diagrams/`):**
   - UML: [class.png](docs/diagrams/class.png), [component.png](docs/diagrams/component.png), [deployment.png](docs/diagrams/deployment.png), [activity.png](docs/diagrams/activity.png), [state-machine.png](docs/diagrams/state-machine.png), [communication.png](docs/diagrams/communication.png)
   - IDEF0: [idef0-a-0.png](docs/diagrams/idef0-a-0.png), [idef0-a0.png](docs/diagrams/idef0-a0.png)
@@ -107,7 +110,7 @@ vetcare-clinic/
 │       ├── static/                 # CSS-стили и ассеты
 │       ├── app.py                  # Фасад интеграции VetCareApp (DI + Session Context)
 │       └── main.py                 # Единая точка входа (--demo / --interactive)
-├── tests/                          # Автоматические тесты (pytest: 38 passed)
+├── tests/                          # Автоматические и модульные тесты (pytest: 69 passed, coverage: 85%)
 ├── .gitignore
 ├── LICENSE
 ├── pyproject.toml
@@ -128,14 +131,15 @@ vetcare-clinic/
 - [x] **День 7:** Иерархия исключений (`VetCareError`, `StorageError`, `BusinessRuleError`), централизованная валидация (`validators.py`), `finally` очистка ресурсов и обновление UML-диаграмм (`31 passed`).
 - [x] **День 8:** Стратегия тестирования, 12 тестовых сценариев, 18 тест-кейсов, методы тест-дизайна, матрица трассируемости и оценка покрытия требований (`83.3%`).
 - [x] **День 9:** Проведение ручного тестирования (`18/18` кейсов, `8/8` негативных проверок), баг-репорты (`BUG-001`–`BUG-005`), исправления в `fix/manual-testing` и повторный прогон (`38 passed`).
-- [ ] **День 10:** Настройка автоматического тестирования и интеграция в CI.
+- [x] **День 10:** Настройка автоматического тестирования (`pytest` + `pytest-cov`), `30` новых unit-тестов (`69/69 passed`), анализ покрытия (`87.9%` statements, `71.1%` branches, `90.2%` functions) и CI в GitHub Actions (проверен на успех и падение).
+- [ ] **День 11:** Инспекция программного кода, проверка стандартов кодирования и рефакторинг.
 
 ---
 
-## Быстрый запуск (День 9)
+## Быстрый запуск (День 10)
 
 ```bash
-python src/vetcare/main.py                # Сквозной прогон 5 сценариев (--demo) + запись в application.log
-python src/vetcare/main.py --interactive  # Интерактивное меню CLI (слоты по расписанию, вес 4,5 и RBAC)
-python -m pytest -v                       # Запуск всех 38 автотестов (модули, интеграция, отладка, День 9)
+python src/vetcare/main.py                                    # Сквозной прогон 5 сценариев (--demo)
+python src/vetcare/main.py --interactive                      # Интерактивное меню CLI
+python -m pytest -v --cov=src/vetcare --cov-branch            # Все 69 тестов + отчёт о покрытии (85%)
 ```

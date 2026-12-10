@@ -69,3 +69,15 @@ def test_day9_manual_testing_artifacts_exist() -> None:
         img_path = screenshots_dir / img_name
         assert img_path.is_file(), f"Missing screenshot: {img_name}"
         assert img_path.stat().st_size > 5_000, f"Screenshot seems empty: {img_name}"
+
+
+def test_day10_automated_testing_and_ci_exist() -> None:
+    """Проверяет наличие отчётов автоматического тестирования, CI-конфига и unit-тестов (День 10)."""
+    root = Path(__file__).resolve().parent.parent
+    testing_dir = root / "docs" / "testing"
+    assert (root / ".github" / "workflows" / "tests.yml").is_file()
+    assert (root / "tests" / "test_unit_day10.py").is_file()
+    for filename in ("UNIT_TEST_REPORT.md", "COVERAGE_REPORT.md"):
+        path = testing_dir / filename
+        assert path.is_file(), f"Missing Day 10 testing doc: {filename}"
+        assert path.stat().st_size > 500, f"Day 10 testing doc seems empty: {filename}"
