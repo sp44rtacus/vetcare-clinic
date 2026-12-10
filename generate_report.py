@@ -752,22 +752,12 @@ def build_report() -> None:
         italic=True,
     )
 
-    placeholder_table = doc.add_table(rows=1, cols=1)
-    placeholder_table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    set_table_borders(placeholder_table, color="999999", size="6")
-    ph_cell = placeholder_table.rows[0].cells[0]
-    ph_cell.width = Cm(17.0)
-    set_cell_margins(ph_cell, top=500, bottom=500, left=140, right=140)
-    p_ph = ph_cell.paragraphs[0]
-    p_ph.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    add_run(
-        p_ph,
-        "[Вставьте сюда скриншот страницы репозитория https://github.com/sp44rtacus/vetcare-clinic "
-        "и вкладки коммитов после отправки ветки main на GitHub]",
-        size=10.5,
-        italic=True,
-        color=RGBColor(0x66, 0x66, 0x66),
-    )
+    screenshot_path = Path(__file__).resolve().parent / "docs" / "assets" / "github_repo_day1.png"
+    p_img = doc.add_paragraph()
+    p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_img.paragraph_format.space_before = Pt(4)
+    p_img.paragraph_format.space_after = Pt(8)
+    p_img.add_run().add_picture(str(screenshot_path), width=Cm(16.5))
 
     # Вывод
     add_section_heading(doc, "Вывод по выполненной работе")
