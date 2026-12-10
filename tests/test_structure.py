@@ -118,3 +118,12 @@ def test_day13_release_and_git_docs_exist() -> None:
     assert (root / "docs" / "GIT_WORKFLOW.md").is_file()
     assert (root / "docs" / "RELEASE_NOTES.md").is_file()
     assert 'version = "1.0.0"' in (root / "pyproject.toml").read_text(encoding="utf-8")
+
+
+def test_day14_user_and_installation_docs_exist() -> None:
+    """Проверяет наличие руководства пользователя, установки и troubleshooting (День 14)."""
+    docs_dir = Path(__file__).resolve().parent.parent / "docs"
+    for filename in ("USER_GUIDE.md", "INSTALLATION_GUIDE.md", "TROUBLESHOOTING.md"):
+        path = docs_dir / filename
+        assert path.is_file(), f"Missing Day 14 doc: {filename}"
+        assert path.stat().st_size > 1_000, f"Day 14 doc seems empty: {filename}"
