@@ -50,8 +50,8 @@ class EmkpService:
         allergies: str = "",
     ) -> PetCard:
         """Создаёт электронную карту питомца с проверкой прав доступа и валидацией."""
-        if actor_role == UserRole.GUEST:
-            raise PermissionDeniedError("Гость не может создавать карты питомцев.")
+        if actor_role not in (UserRole.OWNER, UserRole.ADMIN):
+            raise PermissionDeniedError("Создавать карты питомцев может только Владелец или Администратор.")
         if actor_role == UserRole.OWNER and actor_id != owner_id:
             raise PermissionDeniedError("Владелец может добавлять только своих питомцев.")
 
@@ -86,17 +86,13 @@ class EmkpService:
         actor_id: str,
         actor_role: UserRole,
     ) -> PetCard:
-        """Обновляет массу тела питомца в ЭМКП."""
-        pet = self.get_pet(pet_id)
-        if actor_role == UserRole.GUEST:
-            raise PermissionDeniedError("Доступ запрещён для роли Гость.")
-        if actor_role == UserRole.OWNER and pet.owner_id != actor_id:
-            raise PermissionDeniedError("Нельзя редактировать карту чужого питомца.")
-
-        validate_pet_input(pet.name, pet.species, pet.birth_date, new_weight_kg)
-        updated = replace(pet, weight_kg=round(new_weight_kg, 2))
-        self._pets[pet_id] = updated
-        return updated
+        """Обновляет массу тела питомца в ЭМКП через общий метод обновления анкеты."""
+        return self.update_pet_info(
+            pet_id=pet_id,
+            actor_id=actor_id,
+            actor_role=actor_role,
+            weight_kg=new_weight_kg,
+        )
 
     def update_pet_info(
         self,
@@ -193,11 +189,11 @@ class EmkpService:
         """Вносит запись о прививке и рассчитывает дату следующей ревакцинации."""
         if actor_role != UserRole.VET:
             raise PermissionDeniedError("Вносить сведения о вакцинации может только Ветеринарный врач.")
-        self.get_pet(pet_id)
+        pet = self.get_pet(pet_id)
         clean_vaccine = require_non_empty_string(vaccine_name, "Наименование вакцины", min_len=2, max_len=100)
         clean_series = require_non_empty_string(batch_series, "Серия препарата", min_len=1, max_len=50)
 
-        next_due = calculate_next_due_date(administered_at, interval_days)
+        next_due = calculate_next_due_date(administered_at, interval_days, birth_date=pet.birth_date)
         vac = VaccinationRecord(
             id=f"vac_{uuid.uuid4().hex[:8]}",
             pet_id=pet_id,

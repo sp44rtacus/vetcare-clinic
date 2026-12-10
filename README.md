@@ -4,7 +4,7 @@
 
 Проект выполняется в рамках практической работы по специальности **09.02.07 «Информационные системы и программирование»** (группа **ИСП 431**, студент **Ундун С. А.**).
 
-**Текущий статус:** `День 8 завершён` — разработана тестовая документация в `docs/testing/` (`TEST_STRATEGY.md`, `12` тестовых сценариев, `18` воспроизводимых тест-кейсов, матрица трассируемости и оценка покрытия `83.3%`); 32/32 тестов пройдены.
+**Текущий статус:** `День 9 завершён` — проведено ручное и негативное тестирование (`18/18` тест-кейсов, `8/8` негативных проверок), оформлены 5 баг-репортов (`BUG_REPORTS.md`), все 5 дефектов исправлены в ветке `fix/manual-testing` и подтверждены регрессионными тестами (`38/38 passed`).
 
 ---
 
@@ -60,11 +60,14 @@
 - [Спецификация требований (FR и NFR)](docs/requirements.md)
 - [Диаграмма вариантов использования (Use Case) и сценарии](docs/use-case.md)
 - [UML-диаграмма Use Case (PNG)](docs/use-case-diagram.png)
-- **Тестовая документация Дня 8 (`docs/testing/`):**
+- **Тестовая документация Дней 8–9 (`docs/testing/`):**
   - [Стратегия тестирования (`TEST_STRATEGY.md`)](docs/testing/TEST_STRATEGY.md)
   - [Тестовые сценарии (`TEST_SCENARIOS.md` — 12 сценариев)](docs/testing/TEST_SCENARIOS.md)
   - [Тест-кейсы (`TEST_CASES.md` — 18 кейсов)](docs/testing/TEST_CASES.md)
   - [Матрица трассируемости и покрытие (`TRACEABILITY_MATRIX.md`)](docs/testing/TRACEABILITY_MATRIX.md)
+  - [Отчёт о выполнении ручного тестирования (`TEST_EXECUTION_REPORT.md`)](docs/testing/TEST_EXECUTION_REPORT.md)
+  - [Журнал баг-репортов и классификация (`BUG_REPORTS.md` — 5 дефектов)](docs/testing/BUG_REPORTS.md)
+  - Скриншоты ручного прогона и исправлений: `docs/testing/screenshots/`
 - **Комплект диаграмм Дня 3 (`docs/diagrams/`):**
   - UML: [class.png](docs/diagrams/class.png), [component.png](docs/diagrams/component.png), [deployment.png](docs/diagrams/deployment.png), [activity.png](docs/diagrams/activity.png), [state-machine.png](docs/diagrams/state-machine.png), [communication.png](docs/diagrams/communication.png)
   - IDEF0: [idef0-a-0.png](docs/diagrams/idef0-a-0.png), [idef0-a0.png](docs/diagrams/idef0-a0.png)
@@ -82,7 +85,7 @@ vetcare-clinic/
 ├── docs/                           # Проектная документация и диаграммы
 │   ├── assets/                     # Графические материалы для отчётов
 │   ├── diagrams/                   # Диаграммы (UML, IDEF0, DFD) и скриншоты отчётов
-│   ├── testing/                    # Документация по тестированию (День 8)
+│   ├── testing/                    # Тестовая документация, баг-репорты и скриншоты (Дни 8–9)
 │   ├── CODING_STANDARDS.md         # Стандарты кодирования проекта
 │   ├── requirements.md             # Функциональные (FR) и нефункциональные (NFR) требования
 │   ├── use-case.md                 # Сценарии вариантов использования
@@ -104,7 +107,7 @@ vetcare-clinic/
 │       ├── static/                 # CSS-стили и ассеты
 │       ├── app.py                  # Фасад интеграции VetCareApp (DI + Session Context)
 │       └── main.py                 # Единая точка входа (--demo / --interactive)
-├── tests/                          # Автоматические тесты (pytest: 32 passed)
+├── tests/                          # Автоматические тесты (pytest: 38 passed)
 ├── .gitignore
 ├── LICENSE
 ├── pyproject.toml
@@ -124,14 +127,15 @@ vetcare-clinic/
 - [x] **День 6:** Отладка в `pdb`, устранение ошибок (`BUG-001`–`BUG-004`), логирование в `application.log` и регрессионное тестирование (`22 passed`).
 - [x] **День 7:** Иерархия исключений (`VetCareError`, `StorageError`, `BusinessRuleError`), централизованная валидация (`validators.py`), `finally` очистка ресурсов и обновление UML-диаграмм (`31 passed`).
 - [x] **День 8:** Стратегия тестирования, 12 тестовых сценариев, 18 тест-кейсов, методы тест-дизайна, матрица трассируемости и оценка покрытия требований (`83.3%`).
-- [ ] **День 9:** Проведение ручного тестирования, оформление отчёта о дефектах и итоговая проверка.
+- [x] **День 9:** Проведение ручного тестирования (`18/18` кейсов, `8/8` негативных проверок), баг-репорты (`BUG-001`–`BUG-005`), исправления в `fix/manual-testing` и повторный прогон (`38 passed`).
+- [ ] **День 10:** Настройка автоматического тестирования и интеграция в CI.
 
 ---
 
-## Быстрый запуск (День 7)
+## Быстрый запуск (День 9)
 
 ```bash
-python src/vetcare/main.py            # Автоматический прогон 5 сценариев (--demo) + запись в application.log
-python src/vetcare/main.py --interactive  # Интерактивное меню CLI с безопасной обработкой исключений
-python -m pytest -v                   # Запуск всех 31 тестов (модули, интеграция, отладка, исключения)
+python src/vetcare/main.py                # Сквозной прогон 5 сценариев (--demo) + запись в application.log
+python src/vetcare/main.py --interactive  # Интерактивное меню CLI (слоты по расписанию, вес 4,5 и RBAC)
+python -m pytest -v                       # Запуск всех 38 автотестов (модули, интеграция, отладка, День 9)
 ```

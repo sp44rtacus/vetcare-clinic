@@ -14,14 +14,16 @@ for path in (str(ROOT_DIR), str(SRC_DIR)):
 from config.settings import load_config  # noqa: E402
 from vetcare.app import VetCareApp  # noqa: E402
 from vetcare.domain.entities import UserRole  # noqa: E402
-from vetcare.domain.exceptions import SlotConflictError, VetCareError  # noqa: E402
+from vetcare.domain.exceptions import PermissionDeniedError, SlotConflictError, VetCareError  # noqa: E402
 from vetcare.infrastructure.logger import close_logging, get_logger  # noqa: E402
 
 
 logger = get_logger("vetcare.main")
 
 
-logger = get_logger("vetcare.main")
+def _parse_weight_input(raw_value: str) -> float:
+    """Преобразует пользовательский ввод массы тела, поддерживая запятую и точку."""
+    return float(raw_value.strip().replace(",", "."))
 
 
 def _seed_initial_staff(app: VetCareApp) -> tuple:
@@ -160,16 +162,30 @@ def _handle_cli_command(choice: str, app: VetCareApp) -> bool:
     elif choice == "4":
         name = input("Кличка: ")
         species = input("Вид (Кот/Собака): ")
-        weight = float(input("Вес (кг): "))
+        weight = _parse_weight_input(input("Вес (кг): "))
         pet = app.add_pet(name, species, "Без породы", date(2023, 1, 1), weight)
         print(f"[+] Создана карта [{pet.id}] для {pet.name}")
     elif choice == "5":
+        if app.current_user is None:
+            raise PermissionDeniedError("Операция запрещена: требуется вход в систему.")
         vets = app.list_vets()
         if not vets:
             print("[ОШИБКА]: В системе нет доступных ветеринарных врачей.")
             return True
-        pet_id = input("ID питомца: ")
-        slot = datetime.combine(date.today(), time(hour=10, minute=0))
+        target_day = date.today()
+        free_slots = app.get_free_slots(vets[0].id, target_day)
+        if not free_slots:
+            print("[ОШИБКА]: На сегодня свободных слотов не осталось.")
+            return True
+        preview_slots = ", ".join(s.strftime("%H:%M") for s in free_slots[:6])
+        print(f"Доступные слоты на {target_day}: {preview_slots} ...")
+        pet_id = input("ID питомца: ").strip()
+        slot_str = input(f"Время ЧЧ:ММ (Enter для {free_slots[0].strftime('%H:%M')}): ").strip()
+        if slot_str:
+            parsed_time = datetime.strptime(slot_str, "%H:%M").time()
+            slot = datetime.combine(target_day, parsed_time)
+        else:
+            slot = free_slots[0]
         appt = app.book_appointment(pet_id, vets[0].id, "srv_primary", slot)
         print(f"[+] Создана запись [{appt.id}] на {slot}")
     elif choice == "6":

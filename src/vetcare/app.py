@@ -157,11 +157,12 @@ class VetCareApp:
     ) -> PetCard:
         """Создаёт электронную карту питомца."""
         actor = self._require_auth()
+        if actor.role not in (UserRole.OWNER, UserRole.ADMIN):
+            raise PermissionDeniedError("Создавать карты питомцев может только Владелец или Администратор.")
         target_owner = owner_id or actor.id
-        if target_owner != actor.id:
-            owner_user = self.auth_service.get_user(target_owner)
-            if owner_user.role != UserRole.OWNER:
-                raise ValidationError("Владельцем питомца может быть только пользователь с ролью OWNER.")
+        owner_user = self.auth_service.get_user(target_owner)
+        if owner_user.role != UserRole.OWNER:
+            raise ValidationError("Владельцем питомца может быть только пользователь с ролью OWNER.")
         return self.emkp_service.create_pet(
             owner_id=target_owner,
             name=name,
