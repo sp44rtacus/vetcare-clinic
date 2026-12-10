@@ -94,3 +94,18 @@ def test_day11_code_review_and_refactoring_docs_exist() -> None:
         path = docs_dir / filename
         assert path.is_file(), f"Missing Day 11 doc: {filename}"
         assert path.stat().st_size > 500, f"Day 11 doc seems empty: {filename}"
+
+
+def test_day12_quality_metrics_docs_exist() -> None:
+    """Проверяет наличие комплекта метрик качества ПО в docs/metrics/ (День 12)."""
+    metrics_dir = Path(__file__).resolve().parent.parent / "docs" / "metrics"
+    for filename in (
+        "METRICS_PLAN.md",
+        "CODE_METRICS.md",
+        "PERFORMANCE_REPORT.md",
+        "UX_REPORT.md",
+        "QUALITY_ASSESSMENT.md",
+    ):
+        path = metrics_dir / filename
+        assert path.is_file(), f"Missing Day 12 metrics doc: {filename}"
+        assert path.stat().st_size > 400, f"Day 12 metrics doc seems empty: {filename}"

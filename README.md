@@ -4,7 +4,7 @@
 
 Проект выполняется в рамках практической работы по специальности **09.02.07 «Информационные системы и программирование»** (группа **ИСП 431**, студент **Ундун С. А.**).
 
-**Текущий статус:** `День 11 завершён` — проведены инспекция кода (`CODE_REVIEW_CHECKLIST.md` на 30 пунктов, `CODE_REVIEW_REPORT.md`) и статический анализ `Ruff` (`63 -> 0` замечаний), выполнен рефакторинг (`REFACTORING_REPORT.md`: Extract Method, Dispatch Table в CLI, устранение дублирования в сервисах, константы вместо magic numbers, `StrEnum`, `UTC`), пройдены `70/70` автотестов и `ruff check`.
+**Текущий статус:** `День 12 завершён` — проведена количественная и качественная оценка ПО по 12 метрикам в `docs/metrics/` (`LOC = 2045`, $L_{avg} = 13.47$, $CC_{max} = 8$, `DRE = 100%`, `DD = 2.44/1000 LOC`, замеры производительности `< 0.35 с` в ядре и оценка UX CLI); реализована рекомендация по тестам `AuthService` (`70% -> 100%`), общее покрытие выросло до `89%` (`73/73 passed`).
 
 ---
 
@@ -61,6 +61,12 @@
   - [Чек-лист инспекции (`CODE_REVIEW_CHECKLIST.md` — 30 пунктов)](docs/CODE_REVIEW_CHECKLIST.md)
   - [Отчёт об инспекции и статическом анализе (`CODE_REVIEW_REPORT.md`)](docs/CODE_REVIEW_REPORT.md)
   - [Отчёт о рефакторинге (`REFACTORING_REPORT.md`)](docs/REFACTORING_REPORT.md)
+- **Оценка качества ПО по метрикам Дня 12 (`docs/metrics/`):**
+  - [План метрик (`METRICS_PLAN.md` — 12 метрик)](docs/metrics/METRICS_PLAN.md)
+  - [Метрики кода и сложность (`CODE_METRICS.md`)](docs/metrics/CODE_METRICS.md)
+  - [Отчёт о производительности (`PERFORMANCE_REPORT.md`)](docs/metrics/PERFORMANCE_REPORT.md)
+  - [Оценка UX (`UX_REPORT.md`)](docs/metrics/UX_REPORT.md)
+  - [Сводная оценка качества (`QUALITY_ASSESSMENT.md`)](docs/metrics/QUALITY_ASSESSMENT.md)
 - [Спецификация требований (FR и NFR)](docs/requirements.md)
 - [Диаграмма вариантов использования (Use Case) и сценарии](docs/use-case.md)
 - [UML-диаграмма Use Case (PNG)](docs/use-case-diagram.png)
@@ -92,6 +98,7 @@ vetcare-clinic/
 ├── docs/                           # Проектная документация и диаграммы
 │   ├── assets/                     # Графические материалы для отчётов
 │   ├── diagrams/                   # Диаграммы (UML, IDEF0, DFD) и скриншоты отчётов
+│   ├── metrics/                    # Метрики качества, производительности и UX (День 12)
 │   ├── testing/                    # Тестовая документация, баг-репорты и скриншоты (Дни 8–9)
 │   ├── CODING_STANDARDS.md         # Стандарты кодирования проекта
 │   ├── requirements.md             # Функциональные (FR) и нефункциональные (NFR) требования
@@ -114,7 +121,7 @@ vetcare-clinic/
 │       ├── static/                 # CSS-стили и ассеты
 │       ├── app.py                  # Фасад интеграции VetCareApp (DI + Session Context)
 │       └── main.py                 # Единая точка входа (--demo / --interactive)
-├── tests/                          # Автоматические и модульные тесты (pytest: 70 passed, coverage: 85%)
+├── tests/                          # Автоматические и модульные тесты (pytest: 73 passed, coverage: 89%)
 ├── .gitignore
 ├── LICENSE
 ├── pyproject.toml
@@ -137,14 +144,15 @@ vetcare-clinic/
 - [x] **День 9:** Проведение ручного тестирования (`18/18` кейсов, `8/8` негативных проверок), баг-репорты (`BUG-001`–`BUG-005`), исправления в `fix/manual-testing` и повторный прогон (`38 passed`).
 - [x] **День 10:** Настройка автоматического тестирования (`pytest` + `pytest-cov`), `30` новых unit-тестов (`69/69 passed`), анализ покрытия (`87.9%` statements, `71.1%` branches, `90.2%` functions) и CI в GitHub Actions (проверен на успех и падение).
 - [x] **День 11:** Инспекция исходного кода (чек-лист 30 пунктов), статический анализ `Ruff` (`63 -> 0` замечаний), рефакторинг (`Extract Method`, удаление дубликатов, константы, `StrEnum`) и проверка (`70/70 passed`).
-- [ ] **День 12:** Оценка качества ПО по метрикам кода, тестирования, производительности и удобства использования.
+- [x] **День 12:** Оценка качества ПО по 12 метрикам (AST/Маккейб, тестирование, 5 замеров производительности, UX CLI) и повышение покрытия `AuthService` до `100%` (`89%` по проекту, `73/73 passed`).
+- [ ] **День 13:** Управление версиями, стратегии ветвления, разрешение конфликтов и подготовка релиза v1.0.
 
 ---
 
-## Быстрый запуск (День 11)
+## Быстрый запуск (День 12)
 
 ```bash
 python -m ruff check src tests config                       # Статический анализ (0 замечаний)
 python src/vetcare/main.py                                    # Сквозной прогон 5 сценариев (--demo)
-python -m pytest -v --cov=src/vetcare --cov-branch            # Все 70 тестов + отчёт о покрытии
+python -m pytest -v --cov=src/vetcare --cov-branch            # Все 73 теста + отчёт о покрытии (89%)
 ```
