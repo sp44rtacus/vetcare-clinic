@@ -20,9 +20,17 @@ from vetcare.domain.exceptions import (
     SlotConflictError,
     ValidationError,
 )
+from vetcare.infrastructure.logger import get_logger
 from vetcare.modules.auth.service import AuthService
 from vetcare.modules.emkp.service import EmkpService
-from vetcare.modules.schedule.slots import filter_free_slots, generate_daily_slots
+from vetcare.modules.schedule.slots import (
+    filter_free_slots,
+    generate_daily_slots,
+    is_valid_slot,
+)
+
+
+logger = get_logger("vetcare.schedule")
 
 
 class ScheduleService:
@@ -90,6 +98,20 @@ class ScheduleService:
         }
         return filter_free_slots(all_slots, occupied)
 
+    def _ensure_slot_valid(self, scheduled_at: datetime) -> None:
+        """Проверяет, что выбранное время соответствует рабочему графику и шагу слота."""
+        if not is_valid_slot(
+            scheduled_at,
+            start_hour=self._start_hour,
+            end_hour=self._end_hour,
+            slot_minutes=self._slot_minutes,
+        ):
+            logger.warning("Invalid slot time requested: %s", scheduled_at.isoformat())
+            raise ValidationError(
+                f"Время {scheduled_at.strftime('%H:%M')} вне рабочего графика клиники "
+                f"({self._start_hour:02d}:00–{self._end_hour:02d}:00, шаг {self._slot_minutes} мин)."
+            )
+
     def _ensure_slot_free(self, vet_id: str, scheduled_at: datetime, exclude_id: str = "") -> None:
         """Проверяет отсутствие пересечений у врача на заданное время."""
         for appt in self._appointments.values():
@@ -100,6 +122,7 @@ class ScheduleService:
                 and appt.scheduled_at == scheduled_at
                 and appt.status in ACTIVE_SLOT_STATUSES
             ):
+                logger.warning("Slot conflict detected: vet_id=%s at=%s", vet_id, scheduled_at.isoformat())
                 raise SlotConflictError(
                     f"Слот {scheduled_at.strftime('%Y-%m-%d %H:%M')} у врача уже занят."
                 )
@@ -113,6 +136,7 @@ class ScheduleService:
             )
         updated = replace(appt, status=target_status)
         self._appointments[appt.id] = updated
+        logger.info("Appointment status changed: id=%s %s -> %s", appt.id, appt.status.value, target_status.value)
         return updated
 
     def book_appointment(
@@ -139,6 +163,7 @@ class ScheduleService:
         if self._services and service_id not in self._services:
             raise NotFoundError(f"Услуга {service_id} не найдена в справочнике клиники.")
 
+        self._ensure_slot_valid(scheduled_at)
         self._ensure_slot_free(vet_id, scheduled_at)
         appt = Appointment(
             id=f"apt_{uuid.uuid4().hex[:8]}",
@@ -150,6 +175,7 @@ class ScheduleService:
             notes=notes.strip(),
         )
         self._appointments[appt.id] = appt
+        logger.info("Appointment booked: id=%s pet_id=%s vet_id=%s at=%s", appt.id, pet_id, vet_id, scheduled_at.isoformat())
         return appt
 
     def confirm_appointment(self, appointment_id: str, actor_role: UserRole) -> Appointment:
@@ -170,6 +196,7 @@ class ScheduleService:
         appt = self.get_appointment(appointment_id)
         if appt.status != AppointmentStatus.CONFIRMED:
             raise InvalidStatusTransitionError("Перенос доступен только для подтверждённых записей.")
+        self._ensure_slot_valid(new_dt)
         self._ensure_slot_free(appt.vet_id, new_dt, exclude_id=appt.id)
         updated = replace(appt, scheduled_at=new_dt)
         self._appointments[appt.id] = updated

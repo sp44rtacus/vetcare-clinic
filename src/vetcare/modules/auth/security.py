@@ -9,8 +9,8 @@ from vetcare.domain.exceptions import ValidationError
 
 def hash_password(password: str, iterations: int = 100_000) -> tuple[str, str]:
     """Хэширует пароль алгоритмом PBKDF2-HMAC-SHA256 с индивидуальной солью."""
-    if len(password) < 6:
-        raise ValidationError("Пароль должен содержать не менее 6 символов.")
+    if not isinstance(password, str) or len(password.strip()) < 6:
+        raise ValidationError("Пароль должен содержать не менее 6 непробельных символов.")
     salt = os.urandom(16)
     derived = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
     return derived.hex(), salt.hex()

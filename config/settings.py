@@ -22,6 +22,8 @@ class AppConfig:
     work_end_hour: int = int(os.getenv("VETCARE_WORK_END_HOUR", "20"))
     pbkdf2_iterations: int = int(os.getenv("VETCARE_PBKDF2_ITERATIONS", "100000"))
     session_ttl_minutes: int = int(os.getenv("VETCARE_SESSION_TTL_MINUTES", "120"))
+    log_file: Path = BASE_DIR / os.getenv("VETCARE_LOG_FILE", "application.log")
+    log_level: str = os.getenv("VETCARE_LOG_LEVEL", "DEBUG")
 
 
 def load_config() -> AppConfig:

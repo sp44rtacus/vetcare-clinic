@@ -30,3 +30,20 @@ def filter_free_slots(
 ) -> list[datetime]:
     """Исключает уже занятые временные интервалы из расписания врача."""
     return [slot for slot in all_slots if slot not in occupied_datetimes]
+
+
+def is_valid_slot(
+    scheduled_at: datetime,
+    start_hour: int = 9,
+    end_hour: int = 20,
+    slot_minutes: int = 30,
+) -> bool:
+    """Проверяет попадание времени приёма в рабочий график и сетку слотов."""
+    if scheduled_at.second != 0 or scheduled_at.microsecond != 0:
+        return False
+    start_dt = datetime.combine(scheduled_at.date(), time(hour=start_hour, minute=0))
+    end_dt = datetime.combine(scheduled_at.date(), time(hour=end_hour, minute=0))
+    if not (start_dt <= scheduled_at < end_dt):
+        return False
+    diff_minutes = int((scheduled_at - start_dt).total_seconds() // 60)
+    return diff_minutes % slot_minutes == 0

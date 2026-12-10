@@ -12,6 +12,7 @@ from vetcare.domain.exceptions import (
     PermissionDeniedError,
     ValidationError,
 )
+from vetcare.infrastructure.logger import get_logger
 from vetcare.modules.auth.security import (
     generate_session_token,
     hash_password,
@@ -20,6 +21,7 @@ from vetcare.modules.auth.security import (
 
 
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+logger = get_logger("vetcare.auth")
 
 
 class AuthService:
@@ -45,12 +47,15 @@ class AuthService:
             raise PermissionDeniedError(
                 "Создавать учётные записи врачей и администраторов может только Администратор."
             )
-        if not full_name.strip():
+        if not isinstance(full_name, str) or not full_name.strip():
             raise ValidationError("ФИО пользователя не может быть пустым.")
-        normalized_email = email.strip().lower()
+        if not isinstance(phone, str) or not phone.strip():
+            raise ValidationError("Телефон пользователя не может быть пустым.")
+        normalized_email = email.strip().lower() if isinstance(email, str) else ""
         if not EMAIL_PATTERN.match(normalized_email):
             raise ValidationError("Некорректный формат адреса электронной почты.")
         if normalized_email in self._users_by_email:
+            logger.warning("Duplicate email registration attempt: email=%s", normalized_email)
             raise DuplicateError(f"Пользователь с email {normalized_email} уже зарегистрирован.")
 
         pwd_hash, pwd_salt = hash_password(password, self._iterations)
@@ -65,6 +70,7 @@ class AuthService:
         )
         self._users_by_id[user.id] = user
         self._users_by_email[user.email] = user
+        logger.info("User registered: id=%s role=%s", user.id, user.role.value)
         return user
 
     def authenticate(
@@ -77,8 +83,10 @@ class AuthService:
         normalized_email = email.strip().lower()
         user = self._users_by_email.get(normalized_email)
         if user is None:
+            logger.warning("Failed login for unknown email=%s", normalized_email)
             raise AuthenticationError("Пользователь с указанным email не найден.")
         if not verify_password(password, user.password_hash, user.password_salt, self._iterations):
+            logger.warning("Invalid password attempt for user_id=%s", user.id)
             raise AuthenticationError("Неверный пароль.")
 
         now = datetime.now(timezone.utc)
@@ -90,6 +98,8 @@ class AuthService:
             expires_at=now + timedelta(minutes=ttl_minutes),
         )
         self._sessions[session.token] = session
+        logger.info("User authenticated: id=%s role=%s", user.id, user.role.value)
+        logger.debug("Session created for user_id=%s ttl_min=%d", user.id, ttl_minutes)
         return session
 
     def is_session_valid(self, token: str, now: datetime | None = None) -> bool:
@@ -104,7 +114,9 @@ class AuthService:
 
     def logout(self, token: str) -> None:
         """Завершает сессию пользователя, удаляя её из реестра."""
-        self._sessions.pop(token, None)
+        removed = self._sessions.pop(token, None)
+        if removed is not None:
+            logger.info("User session closed: user_id=%s", removed.user_id)
 
     def get_session(self, token: str) -> AuthSession:
         """Возвращает активную сессию по токену."""

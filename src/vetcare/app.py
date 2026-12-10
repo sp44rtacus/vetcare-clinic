@@ -21,8 +21,12 @@ from vetcare.domain.entities import (  # noqa: E402
     UserRole,
     VaccinationRecord,
 )
-from vetcare.domain.exceptions import PermissionDeniedError  # noqa: E402
+from vetcare.domain.exceptions import PermissionDeniedError, ValidationError  # noqa: E402
+from vetcare.infrastructure.logger import get_logger, setup_logging  # noqa: E402
 from vetcare.modules.auth.service import AuthService  # noqa: E402
+
+
+logger = get_logger("vetcare.app")
 from vetcare.modules.emkp.service import EmkpService  # noqa: E402
 from vetcare.modules.schedule.service import ScheduleService  # noqa: E402
 
@@ -38,6 +42,7 @@ class VetCareApp:
         schedule_service: ScheduleService | None = None,
     ) -> None:
         self.config: AppConfig = config or load_config()
+        setup_logging(log_file=self.config.log_file, level=self.config.log_level)
         self.auth_service: AuthService = auth_service or AuthService(
             iterations=self.config.pbkdf2_iterations
         )
@@ -52,6 +57,7 @@ class VetCareApp:
         self._current_session: AuthSession | None = None
         self._current_user: User | None = None
         self._seed_default_services()
+        logger.info("VetCareApp initialized (env=%s, slot_min=%d)", self.config.env, self.config.slot_minutes)
 
     def _seed_default_services(self) -> None:
         """Заполняет базовый справочник услуг клиники при пустом каталоге."""
@@ -146,6 +152,10 @@ class VetCareApp:
         """Создаёт электронную карту питомца."""
         actor = self._require_auth()
         target_owner = owner_id or actor.id
+        if target_owner != actor.id:
+            owner_user = self.auth_service.get_user(target_owner)
+            if owner_user.role != UserRole.OWNER:
+                raise ValidationError("Владельцем питомца может быть только пользователь с ролью OWNER.")
         return self.emkp_service.create_pet(
             owner_id=target_owner,
             name=name,

@@ -15,11 +15,15 @@ from vetcare.domain.exceptions import (
     PermissionDeniedError,
     ValidationError,
 )
+from vetcare.infrastructure.logger import get_logger
 from vetcare.modules.emkp.validation import (
     calculate_next_due_date,
     get_vaccination_status,
     validate_pet_input,
 )
+
+
+logger = get_logger("vetcare.emkp")
 
 
 class EmkpService:
@@ -60,6 +64,7 @@ class EmkpService:
             allergies=allergies.strip(),
         )
         self._pets[pet.id] = pet
+        logger.info("PetCard created: id=%s owner_id=%s species=%s", pet.id, pet.owner_id, pet.species)
         return pet
 
     def get_pet(self, pet_id: str) -> PetCard:
@@ -162,6 +167,7 @@ class EmkpService:
             created_at=datetime.now(timezone.utc),
         )
         self._records[record.id] = record
+        logger.info("MedicalRecord added: id=%s pet_id=%s vet_id=%s", record.id, pet_id, vet_id)
         return record
 
     def add_vaccination(
@@ -192,6 +198,7 @@ class EmkpService:
             next_due_date=next_due,
         )
         self._vaccinations[vac.id] = vac
+        logger.info("Vaccination recorded: id=%s pet_id=%s next_due=%s", vac.id, pet_id, next_due)
         return vac
 
     def get_pet_history(

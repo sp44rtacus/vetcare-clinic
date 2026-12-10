@@ -15,6 +15,10 @@ from config.settings import load_config  # noqa: E402
 from vetcare.app import VetCareApp  # noqa: E402
 from vetcare.domain.entities import UserRole  # noqa: E402
 from vetcare.domain.exceptions import SlotConflictError, VetCareError  # noqa: E402
+from vetcare.infrastructure.logger import get_logger  # noqa: E402
+
+
+logger = get_logger("vetcare.main")
 
 
 def _seed_initial_staff(app: VetCareApp) -> tuple:
@@ -50,6 +54,7 @@ def run_e2e_integration_demo() -> None:
     # Сценарий 1: Инициализация приложения и DI
     print("\n[СЦЕНАРИЙ 1] Инициализация приложения и связывание модулей (DI):")
     app = VetCareApp(config=config)
+    logger.info("Application started in E2E demo mode")
     services = app.list_services()
     print(f"  [+] Конфигурация загружена: DB={config.db_path.name}, слот={config.slot_minutes} мин")
     print(f"  [+] Модули Auth, EMKP и Schedule объединены в VetCareApp; услуг: {len(services)}")
@@ -121,12 +126,15 @@ def run_e2e_integration_demo() -> None:
     print("\n" + "=" * 72)
     print("  РЕЗУЛЬТАТ: Все 5 интеграционных сценариев выполнены успешно!")
     print("=" * 72)
+    app.logout()
+    logger.info("Application shutdown completed")
 
 
 def run_interactive_cli() -> None:
     """Запускает интерактивное консольное меню для работы с VetCare."""
     app = VetCareApp()
     _seed_initial_staff(app)
+    logger.info("Application started in interactive CLI mode")
     print("Интерактивный режим VetCare (тестовые учётные записи: admin@vetcare.ru / sokolov@vetcare.ru)")
 
     while True:
@@ -139,11 +147,19 @@ def run_interactive_cli() -> None:
         print("5. Записаться на приём (сегодня, 10:00)")
         print("6. Выйти из аккаунта")
         print("0. Завершить работу")
-        choice = input("Выберите действие: ").strip()
+        try:
+            choice = input("Выберите действие: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            app.logout()
+            logger.info("Application shutdown completed (EOF/Interrupt)")
+            print("\nРабота VetCare завершена.")
+            break
 
         try:
+            logger.debug("Executing CLI command '%s'", choice)
             if choice == "0":
                 app.logout()
+                logger.info("Application shutdown completed")
                 print("Работа VetCare завершена корректно.")
                 break
             if choice == "1":
@@ -170,8 +186,11 @@ def run_interactive_cli() -> None:
                 pet = app.add_pet(name, species, "Без породы", date(2023, 1, 1), weight)
                 print(f"Создана карта [{pet.id}] для {pet.name}")
             elif choice == "5":
-                pet_id = input("ID питомца: ")
                 vets = app.list_vets()
+                if not vets:
+                    print("[Ошибка]: В системе нет доступных ветеринарных врачей.")
+                    continue
+                pet_id = input("ID питомца: ")
                 slot = datetime.combine(date.today(), time(hour=10, minute=0))
                 appt = app.book_appointment(pet_id, vets[0].id, "srv_primary", slot)
                 print(f"Создана запись [{appt.id}] на {slot}")
@@ -179,11 +198,11 @@ def run_interactive_cli() -> None:
                 app.logout()
                 print("Сессия закрыта.")
             else:
+                logger.warning("Unknown CLI command entered: '%s'", choice)
                 print("Неизвестная команда.")
-        except VetCareError as exc:
-            print(f"[Ошибка бизнес-логики]: {exc}")
-        except ValueError as exc:
-            print(f"[Ошибка ввода]: {exc}")
+        except (VetCareError, ValueError, OverflowError, TypeError) as exc:
+            logger.error("CLI action '%s' failed: %s", choice, exc)
+            print(f"[Ошибка]: {exc}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -200,6 +219,7 @@ def main(argv: list[str] | None = None) -> int:
             run_e2e_integration_demo()
         return 0
     except Exception as exc:  # noqa: BLE001
+        logger.critical("Unhandled fatal application error: %s", exc, exc_info=True)
         print(f"[КРИТИЧЕСКАЯ ОШИБКА ПРИЛОЖЕНИЯ]: {exc}")
         return 1
 
