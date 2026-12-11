@@ -43,14 +43,21 @@ class ScheduleService:
         start_hour: int = 9,
         end_hour: int = 20,
         slot_minutes: int = 30,
+        storage=None,
     ) -> None:
         self._auth = auth_service
         self._emkp = emkp_service
         self._start_hour = start_hour
         self._end_hour = end_hour
         self._slot_minutes = slot_minutes
+        self._storage = storage
         self._appointments: dict[str, Appointment] = {}
         self._services: dict[str, ServiceItem] = {}
+        if self._storage is not None:
+            for srv in self._storage.load_services():
+                self._services[srv.id] = srv
+            for appt in self._storage.load_appointments():
+                self._appointments[appt.id] = appt
 
     def register_service(
         self, service: ServiceItem, actor_role: UserRole = UserRole.ADMIN
@@ -61,6 +68,8 @@ class ScheduleService:
         if service.price <= 0 or service.duration_min <= 0:
             raise ValidationError("Стоимость и длительность услуги должны быть положительными.")
         self._services[service.id] = service
+        if self._storage is not None:
+            self._storage.save_service(service)
         return service
 
     def list_services(self, only_active: bool = True) -> list[ServiceItem]:
@@ -82,7 +91,14 @@ class ScheduleService:
             raise NotFoundError(f"Запись на приём {appointment_id} не найдена.")
         return appt
 
-    def get_free_slots(self, vet_id: str, target_date: date) -> list[datetime]:
+    def get_free_slots(
+        self,
+        vet_id: str,
+        target_date: date,
+        *,
+        include_past: bool = False,
+        now: datetime | None = None,
+    ) -> list[datetime]:
         """Возвращает свободные слоты выбранного врача на указанную дату."""
         vet = self._auth.get_user(vet_id)
         if vet.role != UserRole.VET:
@@ -98,10 +114,17 @@ class ScheduleService:
             for a in self._appointments.values()
             if a.vet_id == vet_id and a.status in ACTIVE_SLOT_STATUSES
         }
-        return filter_free_slots(all_slots, occupied)
+        min_dt = None if include_past else (now or datetime.now())
+        return filter_free_slots(all_slots, occupied, min_dt=min_dt)
 
-    def _ensure_slot_valid(self, scheduled_at: datetime) -> None:
-        """Проверяет, что выбранное время соответствует рабочему графику и шагу слота."""
+    def _ensure_slot_valid(
+        self,
+        scheduled_at: datetime,
+        *,
+        allow_past: bool = False,
+        now: datetime | None = None,
+    ) -> None:
+        """Проверяет попадание времени приёма в график клиники и недопустимость записи в прошлое."""
         if not is_valid_slot(
             scheduled_at,
             start_hour=self._start_hour,
@@ -114,6 +137,10 @@ class ScheduleService:
                 f"({self._start_hour:02d}:00–{self._end_hour:02d}:00, "
                 f"шаг {self._slot_minutes} мин)."
             )
+        ref_now = now or datetime.now()
+        if not allow_past and scheduled_at <= ref_now:
+            logger.warning("Past slot booking rejected: at=%s", scheduled_at.isoformat())
+            raise ValidationError("Нельзя записаться или перенести приём на прошедшее время.")
 
     def _ensure_slot_free(self, vet_id: str, scheduled_at: datetime, exclude_id: str = "") -> None:
         """Проверяет отсутствие пересечений у врача на заданное время."""
@@ -141,6 +168,8 @@ class ScheduleService:
             )
         updated = replace(appt, status=target_status)
         self._appointments[appt.id] = updated
+        if self._storage is not None:
+            self._storage.save_appointment(updated)
         logger.info(
             "Appointment status changed: id=%s %s -> %s",
             appt.id,
@@ -158,6 +187,9 @@ class ScheduleService:
         actor_id: str,
         actor_role: UserRole,
         notes: str = "",
+        *,
+        allow_past: bool = False,
+        now: datetime | None = None,
     ) -> Appointment:
         """Создаёт запись на приём со статусом PENDING после проверки прав и слота."""
         if actor_role not in (UserRole.OWNER, UserRole.ADMIN):
@@ -175,7 +207,7 @@ class ScheduleService:
         if self._services and service_id not in self._services:
             raise NotFoundError(f"Услуга {service_id} не найдена в справочнике клиники.")
 
-        self._ensure_slot_valid(scheduled_at)
+        self._ensure_slot_valid(scheduled_at, allow_past=allow_past, now=now)
         self._ensure_slot_free(vet_id, scheduled_at)
         clean_notes = validate_optional_text(notes, "Комментарий к записи", max_len=500)
         appt = Appointment(
@@ -188,6 +220,8 @@ class ScheduleService:
             notes=clean_notes,
         )
         self._appointments[appt.id] = appt
+        if self._storage is not None:
+            self._storage.save_appointment(appt)
         logger.info(
             "Appointment booked: id=%s pet_id=%s vet_id=%s at=%s",
             appt.id,
@@ -208,6 +242,9 @@ class ScheduleService:
         appointment_id: str,
         new_dt: datetime,
         actor_role: UserRole,
+        *,
+        allow_past: bool = False,
+        now: datetime | None = None,
     ) -> Appointment:
         """Переносит подтверждённую запись на новый свободный слот (только Администратор)."""
         if actor_role != UserRole.ADMIN:
@@ -217,10 +254,12 @@ class ScheduleService:
             raise InvalidStatusTransitionError(
                 "Перенос доступен только для подтверждённых записей."
             )
-        self._ensure_slot_valid(new_dt)
+        self._ensure_slot_valid(new_dt, allow_past=allow_past, now=now)
         self._ensure_slot_free(appt.vet_id, new_dt, exclude_id=appt.id)
         updated = replace(appt, scheduled_at=new_dt)
         self._appointments[appt.id] = updated
+        if self._storage is not None:
+            self._storage.save_appointment(updated)
         return updated
 
     def cancel_appointment(

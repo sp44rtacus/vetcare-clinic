@@ -36,7 +36,7 @@
       </div>
       <div class="form-group">
         <label for="book-slot-date">Дата приёма</label>
-        <input id="book-slot-date" name="slot_date" type="date" required value="{{ book_date }}">
+        <input id="book-slot-date" name="slot_date" type="date" required min="{{ today_iso }}" value="{{ book_date }}">
       </div>
     </div>
 
@@ -178,7 +178,7 @@
               <summary class="btn btn-sm btn-secondary">Перенести</summary>
               <form method="post" action="/appointments/{{ a.id }}/reschedule" class="inline-panel">
                 <div class="actions-inline">
-                  <input name="new_date" type="date" required value="{{ a.scheduled_at.date().isoformat() }}">
+                  <input name="new_date" type="date" required min="{{ today_iso }}" value="{{ a.scheduled_at.date().isoformat() }}">
                   <input name="new_time" type="time" required step="1800" value="{{ a.scheduled_at.strftime('%H:%M') }}">
                   <button class="btn btn-sm btn-primary" type="submit">ОК</button>
                 </div>

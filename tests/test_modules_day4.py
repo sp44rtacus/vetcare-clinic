@@ -1,6 +1,6 @@
 """Модульные и интеграционные тесты для 3 базовых модулей VetCare (День 4)."""
 
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 
 import pytest
 
@@ -139,7 +139,7 @@ def test_schedule_double_booking_prevented_and_cancel_frees_slot(services) -> No
         actor_id=other.id, actor_role=other.role,
     )
 
-    slot = datetime.combine(date(2026, 9, 25), time(hour=10, minute=30))
+    slot = datetime.combine(date.today() + timedelta(days=5), time(hour=10, minute=30))
     appt1 = schedule.book_appointment(
         pet_id=pet1.id, vet_id=vet.id, service_id="srv_1",
         scheduled_at=slot, actor_id=owner.id, actor_role=owner.role,
@@ -176,8 +176,8 @@ def test_schedule_full_visit_lifecycle_and_reschedule(services) -> None:
         birth_date=date(2022, 8, 20), weight_kg=3.9,
         actor_id=owner.id, actor_role=owner.role,
     )
-    slot1 = datetime.combine(date(2026, 9, 26), time(hour=11, minute=0))
-    slot2 = datetime.combine(date(2026, 9, 26), time(hour=12, minute=30))
+    slot1 = datetime.combine(date.today() + timedelta(days=6), time(hour=11, minute=0))
+    slot2 = datetime.combine(date.today() + timedelta(days=6), time(hour=12, minute=30))
 
     appt = schedule.book_appointment(
         pet_id=pet.id, vet_id=vet.id, service_id="srv_1",

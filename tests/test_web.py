@@ -6,18 +6,21 @@ import pytest
 from fastapi.testclient import TestClient
 
 from config.settings import AppConfig
-from vetcare.infrastructure.logger import close_logging
 from vetcare.web.app_factory import create_web_app
 
 
 @pytest.fixture()
 def client(tmp_path):
     """Создаёт изолированный TestClient веб-приложения с демо-данными."""
-    cfg = AppConfig(log_file=tmp_path / "web_test.log", pbkdf2_iterations=1000)
-    app = create_web_app(config=cfg, seed_demo=True)
+    cfg = AppConfig(
+        db_path=tmp_path / "web_test.db",
+        log_file=tmp_path / "web_test.log",
+        pbkdf2_iterations=1000,
+    )
+    app = create_web_app(config=cfg, seed_demo=True, use_sqlite=True)
     with TestClient(app) as test_client:
         yield test_client
-    close_logging()
+    app.state.web_state.app.shutdown()
 
 
 def test_public_home_and_static_assets(client: TestClient) -> None:

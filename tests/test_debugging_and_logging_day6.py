@@ -1,6 +1,6 @@
 """Тесты исправления ошибок BUG-001..BUG-004 и системы логирования (День 6)."""
 
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 import pytest
@@ -60,10 +60,11 @@ def test_bug_003_off_hours_and_non_grid_slots_rejected(tmp_path: Path) -> None:
     app.login("ivan@mail.ru", "pass123")
     pet = app.add_pet("Рекс", "Собака", "Овчарка", date(2021, 5, 5), 20.0)
 
+    future_day = date.today() + timedelta(days=5)
     for bad_dt in (
-        datetime(2026, 9, 25, 3, 17),
-        datetime(2026, 9, 25, 20, 0),
-        datetime(2026, 9, 25, 14, 15),
+        datetime.combine(future_day, time(3, 17)),
+        datetime.combine(future_day, time(20, 0)),
+        datetime.combine(future_day, time(14, 15)),
     ):
         with pytest.raises(ValidationError):
             app.book_appointment(pet.id, vet.id, "srv_primary", bad_dt)

@@ -79,7 +79,7 @@ pip install -r requirements.txt
    - `VETCARE_DB_PATH=vetcare.db` — целевой путь к SQLite БД (для будущего ORM-слоя);
    - `VETCARE_LOG_FILE=application.log`, `VETCARE_LOG_LEVEL=DEBUG` — путь и уровень журнала событий.
 
-**Примечание по базе данных:** текущая стабильная версия `v1.0.0` использует встроенные in-memory хранилища сервисов и **не требует** отдельной установки СУБД или запуска SQL-миграций. Файл `application.log` создаётся автоматически при первом запуске.
+**Примечание по базе данных и `.env`:** загрузчик `config/settings.py` автоматически читает пары `KEY=VALUE` из локального `.env` (или `config/.env`) с приоритетом системных переменных окружения. Веб-интерфейс (`--web`) и консольный режим `--interactive --db` сохраняют данные в файл **SQLite** (`VETCARE_DB_PATH=vetcare.db`), а прогоны `--demo` и базовый `--interactive` работают в изолированном in-memory режиме. Файл `application.log` создаётся автоматически при первом запуске.
 
 ---
 
@@ -90,12 +90,13 @@ pip install -r requirements.txt
 ```bash
 python src/vetcare/main.py --version       # Ожидается: VetCare 1.0.0
 python src/vetcare/main.py --demo          # Ожидается: 5/5 сценариев ПРОЙДЕН
-python -m pytest -q                        # Ожидается: 75+ passed (0 failed)
+python -m pytest -q                        # Ожидается: 85+ passed (0 failed)
 ```
 
-Для работы в ручном консольном режиме выполните:
+Для запуска **веб-интерфейса** (FastAPI + Jinja2 + SQLite) или консольного меню выполните:
 ```bash
-python src/vetcare/main.py --interactive
+python src/vetcare/main.py --web               # Веб-портал на http://127.0.0.1:8000
+python src/vetcare/main.py --interactive --db  # Консольное меню с сохранением в vetcare.db
 ```
 
 Если `--version` вывел `VetCare 1.0.0`, `--demo` завершился кодом `0`, а тесты `pytest` прошли без ошибок — установка выполнена полностью успешно.
