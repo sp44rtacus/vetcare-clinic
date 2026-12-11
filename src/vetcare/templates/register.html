@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Регистрация владельца — VetCare{% endblock %}
+
+{% block content %}
+<section class="card" style="max-width: 560px; margin: 0 auto;">
+  <h2 class="card-title">Регистрация нового владельца</h2>
+  <form method="post" action="/auth/register">
+    <div class="form-group">
+      <label for="full_name">ФИО полностью</label>
+      <input id="full_name" name="full_name" type="text" required value="{{ (form_data or {}).get('full_name', '') }}" placeholder="Иванов Иван Иванович">
+    </div>
+    <div class="form-group">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" required value="{{ (form_data or {}).get('email', '') }}" placeholder="owner@example.ru">
+    </div>
+    <div class="form-group">
+      <label for="phone">Телефон</label>
+      <input id="phone" name="phone" type="text" required value="{{ (form_data or {}).get('phone', '') }}" placeholder="+79991234567">
+    </div>
+    <div class="form-group">
+      <label for="password">Пароль (от 6 символов)</label>
+      <input id="password" name="password" type="password" required minlength="6" placeholder="Минимум 6 символов">
+    </div>
+    <div class="actions-inline">
+      <button class="btn btn-primary" type="submit">Зарегистрироваться</button>
+      <a class="btn btn-secondary" href="/auth/login">Уже есть аккаунт</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

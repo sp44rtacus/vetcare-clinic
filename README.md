@@ -136,13 +136,14 @@ vetcare-clinic/
 │       │   └── schedule/           # Модуль расписания и записи на приём
 │       ├── models/                 # ORM-модели базы данных
 │       ├── schemas/                # Схемы валидации данных
-│       ├── routers/                # Веб-маршруты FastAPI
+│       ├── routers/                # Веб-маршруты FastAPI (public, auth, pets, appointments, admin)
 │       ├── services/               # Слой интеграции
-│       ├── templates/              # HTML-шаблоны Jinja2
-│       ├── static/                 # CSS-стили и ассеты
+│       ├── templates/              # HTML-шаблоны Jinja2 (9 страниц UI)
+│       ├── static/                 # CSS-стили и клиентский JS
+│       ├── web/                    # Фабрика FastAPI, cookie-сессии и стартовые демо-данные
 │       ├── app.py                  # Фасад интеграции VetCareApp (DI + Session Context)
-│       └── main.py                 # Единая точка входа (--demo / --interactive)
-├── tests/                          # Автоматические и модульные тесты (pytest: 77 passed, coverage: 89%)
+│       └── main.py                 # Единая точка входа (--web / --demo / --interactive)
+├── tests/                          # Автоматические и модульные тесты (pytest: 83 passed, coverage: 89%+)
 ├── .gitignore
 ├── CHANGELOG.md                    # Журнал изменений релиза v1.0.0
 ├── LICENSE
@@ -182,12 +183,18 @@ vetcare-clinic/
 
 ---
 
-## Быстрый запуск (Релиз v1.0.0)
+## Быстрый запуск (Веб-интерфейс и CLI, v1.0.0)
 
 ```bash
+python src/vetcare/main.py --web                               # Веб-интерфейс (http://127.0.0.1:8000)
 python src/vetcare/main.py --version                           # Вывод версии: VetCare 1.0.0
 python -m ruff check src tests config                       # Статический анализ (0 замечаний)
 python src/vetcare/main.py                                    # Сквозной прогон 5 сценариев (--demo)
 python src/vetcare/main.py --interactive                       # Интерактивное меню CLI
-python -m pytest -v --cov=src/vetcare --cov-branch            # Все 77 тестов + отчёт о покрытии (89%)
+python -m pytest -v --cov=src/vetcare --cov-branch            # Все 83 теста + отчёт о покрытии
 ```
+
+**Демо-аккаунты веб-интерфейса (`--web`):**
+- **Владелец питомца:** `petrov@vetcare.ru` / `owner123`
+- **Ветеринарный врач:** `sokolov@vetcare.ru` / `vetpass123`
+- **Администратор:** `admin@vetcare.ru` / `admin123`

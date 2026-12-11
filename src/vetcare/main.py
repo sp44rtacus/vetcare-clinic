@@ -322,9 +322,34 @@ def run_interactive_cli() -> None:
             break
 
 
+def run_web_server(host: str | None = None, port: int | None = None) -> None:
+    """Запускает локальный веб-сервер FastAPI + Jinja2 с готовыми демо-данными."""
+    import uvicorn
+
+    from vetcare.web.app_factory import create_web_app
+
+    config = load_config()
+    bind_host = host or config.host
+    bind_port = port or config.port
+    logger.info("Starting VetCare web server on http://%s:%d", bind_host, bind_port)
+    print(f"Веб-интерфейс VetCare запущен: http://{bind_host}:{bind_port}")
+    print(
+        "Демо: owner=petrov@vetcare.ru/owner123 | "
+        "vet=sokolov@vetcare.ru/vetpass123 | admin=admin@vetcare.ru/admin123"
+    )
+    uvicorn.run(create_web_app(config=config, seed_demo=True), host=bind_host, port=bind_port)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Точка входа приложения с глобальным перехватом ошибок и освобождением ресурсов."""
     parser = argparse.ArgumentParser(description="VetCare — Информационная система клиники")
+    parser.add_argument(
+        "--web", action="store_true", help="Запуск веб-интерфейса FastAPI (http://127.0.0.1:8000)"
+    )
+    parser.add_argument("--host", default=None, help="Хост веб-сервера (по умолчанию 127.0.0.1)")
+    parser.add_argument(
+        "--port", type=int, default=None, help="Порт веб-сервера (по умолчанию 8000)"
+    )
     parser.add_argument(
         "--interactive", action="store_true", help="Запуск интерактивного меню CLI"
     )
@@ -340,7 +365,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        if args.interactive:
+        if args.web:
+            run_web_server(host=args.host, port=args.port)
+        elif args.interactive:
             run_interactive_cli()
         else:
             run_e2e_integration_demo()

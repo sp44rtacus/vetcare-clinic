@@ -136,3 +136,13 @@ def test_day15_defense_materials_exist() -> None:
         path = pres_dir / filename
         assert path.is_file(), f"Missing Day 15 artifact: {filename}"
         assert path.stat().st_size > 10_000, f"Day 15 artifact too small: {filename}"
+
+
+def test_web_ui_templates_and_static_exist() -> None:
+    """Проверяет наличие веб-роутеров, шаблонов Jinja2 и статики CSS/JS."""
+    root = Path(__file__).resolve().parent.parent / "src" / "vetcare"
+    for tpl in ("base.html", "index.html", "login.html", "pets.html", "appointments.html"):
+        assert (root / "templates" / tpl).is_file(), f"Missing template: {tpl}"
+    assert (root / "static" / "css" / "style.css").is_file()
+    assert (root / "static" / "js" / "app.js").is_file()
+    assert (root / "web" / "app_factory.py").is_file()

@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Электронные карты питомцев — VetCare{% endblock %}
+
+{% block content %}
+{% if user.role in ("ADMIN", "VET") %}
+<section class="card">
+  <h2 class="card-title">Поиск по общей базе ЭМКП</h2>
+  <form method="get" action="/pets" class="actions-inline">
+    <input
+      name="q"
+      type="text"
+      value="{{ query }}"
+      placeholder="Кличка, вид или порода..."
+      style="padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; min-width: 280px;"
+    >
+    <button class="btn btn-primary" type="submit">Найти</button>
+    {% if query %}
+      <a class="btn btn-secondary" href="/pets">Сбросить</a>
+    {% endif %}
+  </form>
+</section>
+{% endif %}
+
+{% if can_create %}
+<section class="card">
+  <h2 class="card-title">Добавить электронную карту питомца</h2>
+  <form method="post" action="/pets/create">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="pet-name">Кличка</label>
+        <input id="pet-name" name="name" type="text" required placeholder="Барсик">
+      </div>
+      <div class="form-group">
+        <label for="pet-species">Вид животного</label>
+        <input id="pet-species" name="species" type="text" required placeholder="Кот / Собака">
+      </div>
+      <div class="form-group">
+        <label for="pet-breed">Порода</label>
+        <input id="pet-breed" name="breed" type="text" required placeholder="Британская">
+      </div>
+      <div class="form-group">
+        <label for="pet-birth">Дата рождения</label>
+        <input id="pet-birth" name="birth_date" type="date" required max="{{ today_iso }}">
+      </div>
+      <div class="form-group">
+        <label for="pet-weight">Вес (кг)</label>
+        <input id="pet-weight" name="weight_kg" type="text" required placeholder="4.5">
+      </div>
+      <div class="form-group">
+        <label for="pet-allergies">Аллергии / особенности</label>
+        <input id="pet-allergies" name="allergies" type="text" placeholder="Нет">
+      </div>
+      {% if user.role == "ADMIN" %}
+      <div class="form-group">
+        <label for="pet-owner">Владелец питомца</label>
+        <select id="pet-owner" name="owner_id" required>
+          {% for owner in owners %}
+            <option value="{{ owner.id }}">{{ owner.full_name }} ({{ owner.email }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+    </div>
+    <button class="btn btn-primary" type="submit">Создать карту ЭМКП</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2 class="card-title">
+    <span>{% if user.role == "OWNER" %}Мои питомцы{% else %}Реестр карт ЭМКП{% endif %}</span>
+    <span class="badge badge-blue">Найдено: {{ pets|length }}</span>
+  </h2>
+  {% if pets %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Кличка</th>
+          <th>Вид и порода</th>
+          <th>Дата рождения</th>
+          <th>Вес</th>
+          <th>Аллергии</th>
+          {% if user.role in ("ADMIN", "VET") %}
+          <th>Владелец</th>
+          {% endif %}
+          <th>Карта</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for pet in pets %}
+        <tr>
+          <td><strong>{{ pet.name }}</strong></td>
+          <td>{{ pet.species }} · {{ pet.breed }}</td>
+          <td>{{ pet.birth_date.strftime("%d.%m.%Y") }}</td>
+          <td>{{ pet.weight_kg }} кг</td>
+          <td class="muted">{{ pet.allergies or "Нет" }}</td>
+          {% if user.role in ("ADMIN", "VET") %}
+          <td>{{ owner_names.get(pet.owner_id, pet.owner_id) }}</td>
+          {% endif %}
+          <td><a class="btn btn-sm btn-secondary" href="/pets/{{ pet.id }}">Открыть карту</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="muted">Питомцы по заданным критериям не найдены.</p>
+  {% endif %}
+</section>
+{% endblock %}
