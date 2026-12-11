@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Вход — VetCare{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <section class="card">
+    <h2 class="card-title">Вход в систему VetCare</h2>
+    <form method="post" action="/auth/login">
+      <div class="form-group">
+        <label for="email">Электронная почта</label>
+        <input id="email" name="email" type="email" required value="{{ last_email or '' }}" placeholder="name@vetcare.ru">
+      </div>
+      <div class="form-group">
+        <label for="password">Пароль</label>
+        <input id="password" name="password" type="password" required placeholder="Введите пароль">
+      </div>
+      <div class="actions-inline">
+        <button class="btn btn-primary" type="submit">Войти</button>
+        <a class="btn btn-secondary" href="/auth/register">Регистрация владельца</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">Быстрый демо-вход по ролям (RBAC)</h2>
+    <p class="muted">
+      Для проверки разграничения прав можно в один клик переключиться на любую из трёх ролей:
+    </p>
+    <div class="demo-cards">
+      <div class="demo-card">
+        <strong>Владелец питомца</strong>
+        <p class="muted">petrov@vetcare.ru / owner123<br>ЭМКП «Барсик», «Рекс», запись на слот.</p>
+        <form method="post" action="/auth/demo-login">
+          <input type="hidden" name="demo_role" value="owner">
+          <button class="btn btn-sm btn-primary" type="submit">Войти как Владелец</button>
+        </form>
+      </div>
+      <div class="demo-card">
+        <strong>Ветеринарный врач</strong>
+        <p class="muted">sokolov@vetcare.ru / vetpass123<br>Ведение приёмов, диагноз и прививки.</p>
+        <form method="post" action="/auth/demo-login">
+          <input type="hidden" name="demo_role" value="vet">
+          <button class="btn btn-sm btn-primary" type="submit">Войти как Врач</button>
+        </form>
+      </div>
+      <div class="demo-card">
+        <strong>Администратор</strong>
+        <p class="muted">admin@vetcare.ru / admin123<br>Подтверждение, перенос, персонал.</p>
+        <form method="post" action="/auth/demo-login">
+          <input type="hidden" name="demo_role" value="admin">
+          <button class="btn btn-sm btn-primary" type="submit">Войти как Админ</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

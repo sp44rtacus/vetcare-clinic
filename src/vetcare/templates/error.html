@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ error_title or "Ошибка" }} — VetCare{% endblock %}
+
+{% block content %}
+<section class="card" style="max-width: 640px; margin: 24px auto;">
+  <h2 class="card-title">{{ error_title or "Доступ ограничен" }}</h2>
+  <p>{{ error_message }}</p>
+  <a class="btn btn-primary" href="/">Вернуться на главную</a>
+</section>
+{% endblock %}

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}VetCare — Информационная система ветклиники{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark">V+</span>
+        <span>VetCare</span>
+        <span class="brand-ver">v1.0.0</span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="/">Главная</a>
+        {% if user %}
+          <a href="/pets">ЭМКП (Питомцы)</a>
+          <a href="/appointments">Запись и приёмы</a>
+          {% if user.role in ("ADMIN", "VET") %}
+            <a href="/admin">Панель клиники</a>
+          {% endif %}
+        {% else %}
+          <a href="/auth/login">Вход</a>
+          <a href="/auth/register">Регистрация</a>
+        {% endif %}
+      </nav>
+
+      <div class="user-chip">
+        {% if user %}
+          <span class="role-pill">{{ role_labels[user.role] }}</span>
+          <span>{{ user.full_name }}</span>
+          <a class="btn btn-sm btn-outline-light" href="/auth/logout">Выйти</a>
+        {% else %}
+          <span class="role-pill">Гость</span>
+          <a class="btn btn-sm btn-primary" href="/auth/login">Войти в кабинет</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    {% if msg %}
+      <div class="alert alert-success">{{ msg }}</div>
+    {% endif %}
+    {% if err %}
+      <div class="alert alert-error">{{ err }}</div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    VetCare — Информационная система ветеринарной клиники · FastAPI + Jinja2 · {{ now_year }} г.
+  </footer>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}ЭМКП: {{ pet.name }} — VetCare{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h2 class="card-title">
+    <span>Электронная карта: {{ pet.name }} ({{ pet.species }})</span>
+    <a class="btn btn-sm btn-secondary" href="/pets">Назад к списку</a>
+  </h2>
+  <div class="stats-row" style="margin-bottom: 12px;">
+    <div class="stat-card">
+      <div class="stat-label">Порода</div>
+      <div style="font-weight:700;">{{ pet.breed }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Дата рождения</div>
+      <div style="font-weight:700;">{{ pet.birth_date.strftime("%d.%m.%Y") }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Текущий вес</div>
+      <div style="font-weight:700;">{{ pet.weight_kg }} кг</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Аллергии</div>
+      <div style="font-weight:700;">{{ pet.allergies or "Нет" }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Владелец</div>
+      <div style="font-weight:700;">{{ owner.full_name }}</div>
+    </div>
+  </div>
+
+  {% if can_edit %}
+  <details>
+    <summary class="btn btn-sm btn-secondary">Обновить вес, породу или аллергии</summary>
+    <form method="post" action="/pets/{{ pet.id }}/update" class="inline-panel">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="upd-weight">Новый вес (кг)</label>
+          <input id="upd-weight" name="weight_kg" type="text" value="{{ pet.weight_kg }}">
+        </div>
+        <div class="form-group">
+          <label for="upd-breed">Порода</label>
+          <input id="upd-breed" name="breed" type="text" value="{{ pet.breed }}">
+        </div>
+        <div class="form-group">
+          <label for="upd-allergies">Аллергии</label>
+          <input id="upd-allergies" name="allergies" type="text" value="{{ pet.allergies }}">
+        </div>
+      </div>
+      <button class="btn btn-sm btn-primary" type="submit">Сохранить изменения</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2 class="card-title">График вакцинации</h2>
+    {% if can_vaccinate %}
+    <form method="post" action="/pets/{{ pet.id }}/vaccinate" class="inline-panel" style="margin-bottom: 14px;">
+      <strong style="display:block; margin-bottom:8px;">Внести новую прививку (Врач)</strong>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="vac-name">Вакцина</label>
+          <input id="vac-name" name="vaccine_name" type="text" required placeholder="Мультифел-4">
+        </div>
+        <div class="form-group">
+          <label for="vac-series">Серия</label>
+          <input id="vac-series" name="batch_series" type="text" required placeholder="MF-2026-01">
+        </div>
+        <div class="form-group">
+          <label for="vac-date">Дата вакцинации</label>
+          <input id="vac-date" name="administered_at" type="date" required value="{{ today_iso }}">
+        </div>
+        <div class="form-group">
+          <label for="vac-int">Интервал (дней)</label>
+          <input id="vac-int" name="interval_days" type="number" required min="1" max="1095" value="365">
+        </div>
+      </div>
+      <button class="btn btn-sm btn-primary" type="submit">Добавить вакцинацию</button>
+    </form>
+    {% endif %}
+
+    {% if vaccinations %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Вакцина и серия</th>
+            <th>Дата введения</th>
+            <th>Ревакцинация</th>
+            <th>Статус</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for v_item in vaccinations %}
+          {% set v = v_item.record %}
+          <tr>
+            <td><strong>{{ v.vaccine_name }}</strong><br><span class="muted">Серия: {{ v.batch_series }}</span></td>
+            <td>{{ v.administered_at.strftime("%d.%m.%Y") }}</td>
+            <td>{{ v.next_due_date.strftime("%d.%m.%Y") }}</td>
+            <td>
+              <span class="badge {{ vaccine_badges[v_item.due_status] }}">
+                {{ vaccine_labels[v_item.due_status] }}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="muted">Сведения о вакцинации ещё не вносились.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">История осмотров и назначений</h2>
+    {% if medical_records %}
+      {% for rec in medical_records %}
+      <div class="demo-card" style="margin-bottom: 12px;">
+        <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:6px;">
+          <strong>Диагноз: {{ rec.diagnosis }}</strong>
+          <span class="muted">{{ rec.created_at.strftime("%d.%m.%Y %H:%M") }}</span>
+        </div>
+        <div><strong>Жалобы:</strong> {{ rec.complaints or "Не указаны" }}</div>
+        <div><strong>Назначения:</strong> {{ rec.prescriptions or "Не требуются" }}</div>
+        <div class="muted" style="margin-top:4px;">Врач: {{ vet_names.get(rec.vet_id, rec.vet_id) }}</div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="muted">Завершённых протоколов осмотра пока нет.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

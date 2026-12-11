@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Панель клиники — VetCare{% endblock %}
+
+{% block content %}
+<section class="stats-row">
+  <div class="stat-card">
+    <div class="stat-num">{{ summary.total_appointments }}</div>
+    <div class="stat-label">Всего приёмов</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num">{{ summary.by_status["PENDING"] }}</div>
+    <div class="stat-label">Ожидают подтверждения</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num">{{ summary.by_status["CONFIRMED"] }}</div>
+    <div class="stat-label">Подтверждено</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num">{{ summary.by_status["COMPLETED"] }}</div>
+    <div class="stat-label">Завершено</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num">{{ summary.vaccine_alerts }}</div>
+    <div class="stat-label">Срочных прививок</div>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2 class="card-title">Персонал клиники</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ФИО</th>
+            <th>Email</th>
+            <th>Роль</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for staff in admins + vets %}
+          <tr>
+            <td><strong>{{ staff.full_name }}</strong></td>
+            <td class="muted">{{ staff.email }}</td>
+            <td><span class="role-pill">{{ role_labels[staff.role] }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if user.role == "ADMIN" %}
+  <section class="card">
+    <h2 class="card-title">Регистрация сотрудника клиники</h2>
+    <form method="post" action="/admin/staff">
+      <div class="form-group">
+        <label for="st-name">ФИО сотрудника</label>
+        <input id="st-name" name="full_name" type="text" required placeholder="Волков Дмитрий Олегович">
+      </div>
+      <div class="form-group">
+        <label for="st-email">Email</label>
+        <input id="st-email" name="email" type="email" required placeholder="volkov@vetcare.ru">
+      </div>
+      <div class="form-group">
+        <label for="st-phone">Телефон</label>
+        <input id="st-phone" name="phone" type="text" required placeholder="+79995554433">
+      </div>
+      <div class="form-group">
+        <label for="st-pass">Пароль</label>
+        <input id="st-pass" name="password" type="password" required minlength="6" placeholder="Минимум 6 символов">
+      </div>
+      <div class="form-group">
+        <label for="st-role">Роль</label>
+        <select id="st-role" name="role">
+          <option value="VET">Ветеринарный врач (VET)</option>
+          <option value="ADMIN">Администратор (ADMIN)</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" type="submit">Добавить сотрудника</button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+
+<section class="card">
+  <h2 class="card-title">Уведомления о ревакцинации (ближайшие 14 дней и просроченные)</h2>
+  {% if alerts %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Питомец</th>
+          <th>Вакцина</th>
+          <th>Срок ревакцинации</th>
+          <th>Статус</th>
+          <th>Карта</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in alerts %}
+        <tr>
+          <td><strong>{{ item.pet.name }}</strong> ({{ item.pet.species }})</td>
+          <td>{{ item.vaccination.vaccine_name }}</td>
+          <td>{{ item.vaccination.next_due_date.strftime("%d.%m.%Y") }}</td>
+          <td>
+            <span class="badge {{ vaccine_badges[item.due_status] }}">
+              {{ vaccine_labels[item.due_status] }}
+            </span>
+          </td>
+          <td><a class="btn btn-sm btn-secondary" href="/pets/{{ item.pet.id }}">ЭМКП</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="muted">Просроченных или ближайших прививок нет.</p>
+  {% endif %}
+</section>
+{% endblock %}

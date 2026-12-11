@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}Запись и расписание — VetCare{% endblock %}
+
+{% block content %}
+{% if can_book %}
+<section class="card">
+  <h2 class="card-title">Запись на приём (шаг сетки 30 минут, 09:00–20:00)</h2>
+  {% if pets %}
+  <form method="post" action="/appointments/book">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="book-pet-id">Питомец</label>
+        <select id="book-pet-id" name="pet_id" required>
+          {% for pet in pets %}
+            <option value="{{ pet.id }}">{{ pet.name }} ({{ pet.species }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="book-vet-id">Ветеринарный врач</label>
+        <select id="book-vet-id" name="vet_id" required>
+          {% for vet in vets %}
+            <option value="{{ vet.id }}" {% if vet.id == selected_vet %}selected{% endif %}>
+              {{ vet.full_name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="book-service-id">Услуга</label>
+        <select id="book-service-id" name="service_id" required>
+          {% for srv in services %}
+            <option value="{{ srv.id }}">{{ srv.title }} — {{ srv.price }} ₽</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="book-slot-date">Дата приёма</label>
+        <input id="book-slot-date" name="slot_date" type="date" required value="{{ book_date }}">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Свободные слоты врача (выберите время)</label>
+      <input
+        id="book-slot-time"
+        name="slot_time"
+        type="hidden"
+        value="{{ free_slots[0] if free_slots else '' }}"
+      >
+      <div id="slot-status-text" class="muted">
+        {% if free_slots %}
+          Выбранное время: {{ free_slots[0] }} (доступно слотов: {{ free_slots|length }})
+        {% else %}
+          Нет свободных слотов на выбранную дату.
+        {% endif %}
+      </div>
+      <div id="slots-grid" class="slots-grid">
+        {% for slot in free_slots %}
+          <button
+            type="button"
+            class="slot-btn {% if loop.first %}selected{% endif %}"
+            data-time="{{ slot }}"
+          >
+            {{ slot }}
+          </button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="book-notes">Комментарий / повод обращения</label>
+      <input id="book-notes" name="notes" type="text" placeholder="Например: плановый осмотр или прививка">
+    </div>
+    <button class="btn btn-primary" type="submit">Записаться на выбранный слот</button>
+  </form>
+  {% else %}
+    <p class="muted">
+      Сначала <a href="/pets">создайте электронную карту питомца</a>, чтобы записаться на приём.
+    </p>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2 class="card-title">
+    <span>Журнал записей на приём</span>
+    <span class="badge badge-blue">Записей: {{ rows|length }}</span>
+  </h2>
+
+  <form method="get" action="/appointments" class="actions-inline" style="margin-bottom: 14px;">
+    <select name="vet_id" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px;">
+      <option value="">Все врачи</option>
+      {% for vet in vets %}
+        <option value="{{ vet.id }}" {% if vet.id == vet_filter %}selected{% endif %}>
+          {{ vet.full_name }}
+        </option>
+      {% endfor %}
+    </select>
+    <input
+      name="filter_date"
+      type="date"
+      value="{{ date_filter }}"
+      style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px;"
+    >
+    <button class="btn btn-sm btn-secondary" type="submit">Фильтровать</button>
+    {% if vet_filter or date_filter %}
+      <a class="btn btn-sm btn-secondary" href="/appointments">Сбросить</a>
+    {% endif %}
+  </form>
+
+  {% if rows %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Дата и время</th>
+          <th>Питомец / Владелец</th>
+          <th>Врач и услуга</th>
+          <th>Статус</th>
+          <th>Действия</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        {% set a = row.appt %}
+        <tr>
+          <td>
+            <strong>{{ a.scheduled_at.strftime("%d.%m.%Y") }}</strong><br>
+            <span>{{ a.scheduled_at.strftime("%H:%M") }}</span>
+          </td>
+          <td>
+            <a href="/pets/{{ row.pet.id }}"><strong>{{ row.pet.name }}</strong></a>
+            ({{ row.pet.species }})<br>
+            <span class="muted">{{ row.owner.full_name }}</span>
+          </td>
+          <td>
+            <strong>{{ row.vet.full_name }}</strong><br>
+            <span class="muted">{{ row.service.title }} ({{ row.service.price }} ₽)</span>
+            {% if a.notes %}
+              <br><span class="muted">Примечание: {{ a.notes }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge {{ status_badges[a.status] }}">
+              {{ status_labels[a.status] }}
+            </span>
+          </td>
+          <td>
+            <div class="actions-inline">
+              {% if row.can_confirm %}
+              <form method="post" action="/appointments/{{ a.id }}/confirm">
+                <button class="btn btn-sm btn-primary" type="submit">Подтвердить</button>
+              </form>
+              {% endif %}
+
+              {% if row.can_start %}
+              <form method="post" action="/appointments/{{ a.id }}/start">
+                <button class="btn btn-sm btn-primary" type="submit">Начать приём</button>
+              </form>
+              {% endif %}
+
+              {% if row.can_no_show %}
+              <form method="post" action="/appointments/{{ a.id }}/no-show">
+                <button class="btn btn-sm btn-secondary" type="submit">Неявка</button>
+              </form>
+              {% endif %}
+
+              {% if row.can_cancel %}
+              <form method="post" action="/appointments/{{ a.id }}/cancel">
+                <button class="btn btn-sm btn-danger" type="submit">Отменить</button>
+              </form>
+              {% endif %}
+            </div>
+
+            {% if row.can_reschedule %}
+            <details style="margin-top:6px;">
+              <summary class="btn btn-sm btn-secondary">Перенести</summary>
+              <form method="post" action="/appointments/{{ a.id }}/reschedule" class="inline-panel">
+                <div class="actions-inline">
+                  <input name="new_date" type="date" required value="{{ a.scheduled_at.date().isoformat() }}">
+                  <input name="new_time" type="time" required step="1800" value="{{ a.scheduled_at.strftime('%H:%M') }}">
+                  <button class="btn btn-sm btn-primary" type="submit">ОК</button>
+                </div>
+              </form>
+            </details>
+            {% endif %}
+
+            {% if row.can_complete %}
+            <details open style="margin-top:6px;">
+              <summary class="btn btn-sm btn-primary">Оформить протокол и завершить</summary>
+              <form method="post" action="/appointments/{{ a.id }}/complete" class="inline-panel">
+                <div class="form-group">
+                  <label>Жалобы</label>
+                  <input name="complaints" type="text" placeholder="Описание жалоб">
+                </div>
+                <div class="form-group">
+                  <label>Диагноз</label>
+                  <input name="diagnosis" type="text" required placeholder="Клинический диагноз">
+                </div>
+                <div class="form-group">
+                  <label>Назначения</label>
+                  <input name="prescriptions" type="text" placeholder="Рекомендации и препараты">
+                </div>
+                <button class="btn btn-sm btn-primary" type="submit">Завершить приём</button>
+              </form>
+            </details>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="muted">Записей на приём по выбранным условиям нет.</p>
+  {% endif %}
+</section>
+{% endblock %}

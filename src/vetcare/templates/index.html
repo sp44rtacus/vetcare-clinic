@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}VetCare — Главная{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>Ветеринарная клиника VetCare</h1>
+    <p>
+      Онлайн-запись на приём с защитой от накладок расписания, электронные медицинские карты
+      питомцев (ЭМКП) и автоматический контроль сроков вакцинации.
+    </p>
+  </div>
+  <div class="hero-actions">
+    {% if user %}
+      <a class="btn btn-primary" href="/appointments">Запись и расписание</a>
+      <a class="btn btn-outline-light" href="/pets">Открыть ЭМКП</a>
+    {% else %}
+      <a class="btn btn-primary" href="/auth/login">Войти / Демо-доступ</a>
+      <a class="btn btn-outline-light" href="/auth/register">Регистрация владельца</a>
+    {% endif %}
+  </div>
+</section>
+
+{% if summary %}
+<section class="stats-row">
+  <div class="stat-card">
+    <div class="stat-num">{{ summary.total_appointments }}</div>
+    <div class="stat-label">Всего записей на приём</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num">{{ summary.by_status["PENDING"] + summary.by_status["CONFIRMED"] }}</div>
+    <div class="stat-label">Активных в расписании</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num">{{ summary.vets_count }}</div>
+    <div class="stat-label">Ветеринарных врачей</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num">{{ summary.owners_count }}</div>
+    <div class="stat-label">Владельцев в базе</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num">{{ summary.vaccine_alerts }}</div>
+    <div class="stat-label">Напоминаний по прививкам</div>
+  </div>
+</section>
+{% endif %}
+
+{% if alerts %}
+<section class="card">
+  <h2 class="card-title">
+    <span>Контроль сроков ревакцинации</span>
+    <span class="badge badge-amber">Требует внимания: {{ alerts|length }}</span>
+  </h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Питомец</th>
+          <th>Вакцина</th>
+          <th>Следующая дата</th>
+          <th>Статус</th>
+          <th>Карта</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in alerts %}
+        <tr>
+          <td><strong>{{ item.pet.name }}</strong> ({{ item.pet.species }})</td>
+          <td>{{ item.vaccination.vaccine_name }}</td>
+          <td>{{ item.vaccination.next_due_date.strftime("%d.%m.%Y") }}</td>
+          <td>
+            <span class="badge {{ vaccine_badges[item.due_status] }}">
+              {{ vaccine_labels[item.due_status] }}
+            </span>
+          </td>
+          <td><a class="btn btn-sm btn-secondary" href="/pets/{{ item.pet.id }}">Открыть ЭМКП</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if my_pets %}
+<section class="card">
+  <h2 class="card-title">
+    <span>Мои питомцы</span>
+    <a class="btn btn-sm btn-primary" href="/pets">Управление картами</a>
+  </h2>
+  <div class="grid-3">
+    {% for pet in my_pets %}
+      <div class="demo-card">
+        <strong>{{ pet.name }}</strong> ({{ pet.species }})<br>
+        <span class="muted">Порода: {{ pet.breed }} · Вес: {{ pet.weight_kg }} кг</span><br>
+        <span class="muted">Аллергии: {{ pet.allergies or "Нет" }}</span>
+        <div style="margin-top:10px;">
+          <a class="btn btn-sm btn-secondary" href="/pets/{{ pet.id }}">Открыть карту</a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<div class="grid-2">
+  <section class="card">
+    <h2 class="card-title">Прейскурант услуг клиники</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Услуга</th>
+            <th>Длительность</th>
+            <th>Стоимость</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for srv in services %}
+          <tr>
+            <td><strong>{{ srv.title }}</strong></td>
+            <td>{{ srv.duration_min }} мин</td>
+            <td><strong>{{ srv.price }} ₽</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">Ветеринарные врачи</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ФИО специалиста</th>
+            <th>Контактный Email</th>
+            <th>Запись</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for vet in vets %}
+          <tr>
+            <td><strong>{{ vet.full_name }}</strong></td>
+            <td class="muted">{{ vet.email }}</td>
+            <td>
+              <a class="btn btn-sm btn-secondary" href="/appointments?book_vet_id={{ vet.id }}&book_date={{ tomorrow_iso }}">
+                Выбрать слот
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
