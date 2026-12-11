@@ -1,6 +1,6 @@
 """Тесты иерархии исключений, валидации и 8 сценариев устойчивости (День 7)."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -122,7 +122,8 @@ def test_scenario_6_permission_denied_and_business_conflicts(tmp_path: Path) -> 
     pet = app.add_pet("Барсик", "Кот", "Дворовый", date(2022, 3, 1), 4.0)
 
     # Владелец не может подтверждать записи (RBAC)
-    appt = app.book_appointment(pet.id, vet.id, "srv_primary", datetime(2026, 9, 25, 10, 0))
+    future_slot = datetime.combine(date.today() + timedelta(days=5), datetime.min.time())
+    appt = app.book_appointment(pet.id, vet.id, "srv_primary", future_slot.replace(hour=10))
     with pytest.raises(PermissionDeniedError):
         app.confirm_appointment(appt.id)
 

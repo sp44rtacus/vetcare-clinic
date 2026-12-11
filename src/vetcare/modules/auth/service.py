@@ -33,11 +33,18 @@ logger = get_logger("vetcare.auth")
 class AuthService:
     """Управляет учётными записями пользователей, входом и сессиями RBAC."""
 
-    def __init__(self, iterations: int = DEFAULT_PBKDF2_ITERATIONS) -> None:
+    def __init__(self, iterations: int = DEFAULT_PBKDF2_ITERATIONS, storage=None) -> None:
         self._iterations = iterations
+        self._storage = storage
         self._users_by_id: dict[str, User] = {}
         self._users_by_email: dict[str, User] = {}
         self._sessions: dict[str, AuthSession] = {}
+        if self._storage is not None:
+            for u in self._storage.load_users():
+                self._users_by_id[u.id] = u
+                self._users_by_email[u.email] = u
+            for s in self._storage.load_sessions():
+                self._sessions[s.token] = s
 
     def register_user(
         self,
@@ -74,6 +81,8 @@ class AuthService:
         )
         self._users_by_id[user.id] = user
         self._users_by_email[user.email] = user
+        if self._storage is not None:
+            self._storage.save_user(user)
         logger.info("User registered: id=%s role=%s", user.id, user.role.value)
         return user
 
@@ -104,6 +113,8 @@ class AuthService:
             expires_at=now + timedelta(minutes=ttl_minutes),
         )
         self._sessions[session.token] = session
+        if self._storage is not None:
+            self._storage.save_session(session)
         logger.info("User authenticated: id=%s role=%s", user.id, user.role.value)
         logger.debug("Session created for user_id=%s ttl_min=%d", user.id, ttl_minutes)
         return session
@@ -121,6 +132,8 @@ class AuthService:
     def logout(self, token: str) -> None:
         """Завершает сессию пользователя, удаляя её из реестра."""
         removed = self._sessions.pop(token, None)
+        if self._storage is not None:
+            self._storage.delete_session(token)
         if removed is not None:
             logger.info("User session closed: user_id=%s", removed.user_id)
 
@@ -131,6 +144,8 @@ class AuthService:
             raise AuthenticationError("Сессия недействительна или не найдена.")
         if not self.is_session_valid(token):
             self._sessions.pop(token, None)
+            if self._storage is not None:
+                self._storage.delete_session(token)
             raise AuthenticationError("Срок действия сессии истёк.")
         return session
 

@@ -31,10 +31,18 @@ logger = get_logger("vetcare.emkp")
 class EmkpService:
     """Обеспечивает ведение ЭМКП, протоколов лечения и графика вакцинации."""
 
-    def __init__(self) -> None:
+    def __init__(self, storage=None) -> None:
+        self._storage = storage
         self._pets: dict[str, PetCard] = {}
         self._records: dict[str, MedicalRecord] = {}
         self._vaccinations: dict[str, VaccinationRecord] = {}
+        if self._storage is not None:
+            for p in self._storage.load_pets():
+                self._pets[p.id] = p
+            for r in self._storage.load_medical_records():
+                self._records[r.id] = r
+            for v in self._storage.load_vaccinations():
+                self._vaccinations[v.id] = v
 
     def create_pet(
         self,
@@ -72,6 +80,8 @@ class EmkpService:
             allergies=clean_allergies,
         )
         self._pets[pet.id] = pet
+        if self._storage is not None:
+            self._storage.save_pet(pet)
         logger.info(
             "PetCard created: id=%s owner_id=%s species=%s", pet.id, pet.owner_id, pet.species
         )
@@ -79,9 +89,12 @@ class EmkpService:
 
     def get_pet(self, pet_id: str) -> PetCard:
         """Возвращает карту питомца по ID."""
-        pet = self._pets.get(pet_id)
+        clean_id = pet_id.strip() if isinstance(pet_id, str) else ""
+        if not clean_id:
+            raise NotFoundError("ID электронной карты питомца не указан.")
+        pet = self._pets.get(clean_id)
         if pet is None:
-            raise NotFoundError(f"Электронная карта питомца {pet_id} не найдена.")
+            raise NotFoundError(f"Электронная карта питомца {clean_id} не найдена.")
         return pet
 
     def _require_pet_access(self, pet_id: str, actor_id: str, actor_role: UserRole) -> PetCard:
@@ -141,6 +154,8 @@ class EmkpService:
             allergies=target_allergies,
         )
         self._pets[pet_id] = updated
+        if self._storage is not None:
+            self._storage.save_pet(updated)
         return updated
 
     def list_pets_by_owner(self, owner_id: str) -> list[PetCard]:
@@ -193,6 +208,8 @@ class EmkpService:
             created_at=datetime.now(UTC),
         )
         self._records[record.id] = record
+        if self._storage is not None:
+            self._storage.save_medical_record(record)
         logger.info("MedicalRecord added: id=%s pet_id=%s vet_id=%s", record.id, pet_id, vet_id)
         return record
 
@@ -232,6 +249,8 @@ class EmkpService:
             next_due_date=next_due,
         )
         self._vaccinations[vac.id] = vac
+        if self._storage is not None:
+            self._storage.save_vaccination(vac)
         logger.info("Vaccination recorded: id=%s pet_id=%s next_due=%s", vac.id, pet_id, next_due)
         return vac
 

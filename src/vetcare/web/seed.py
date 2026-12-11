@@ -128,6 +128,7 @@ def seed_web_demo_data(vet_app: VetCareApp) -> None:
         actor_id=owner1.id,
         actor_role=UserRole.OWNER,
         notes="Плановый весенний осмотр",
+        allow_past=True,
     )
     sched.confirm_appointment(done_appt.id, actor_role=UserRole.ADMIN)
     sched.start_visit(done_appt.id, vet_id=vet1.id, actor_role=UserRole.VET)

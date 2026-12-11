@@ -5,7 +5,10 @@ import re
 
 from vetcare.domain.exceptions import ValidationError
 
-EMAIL_PATTERN = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
+EMAIL_PATTERN = re.compile(
+    r"^[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@"
+    r"(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$"
+)
 PHONE_ALLOWED_PATTERN = re.compile(r"^[+\d\s()-]+$")
 MIN_EMAIL_LEN = 5
 MAX_EMAIL_LEN = 120
@@ -98,7 +101,7 @@ def validate_email_address(email: object) -> str:
         min_len=MIN_EMAIL_LEN,
         max_len=MAX_EMAIL_LEN,
     ).lower()
-    if not EMAIL_PATTERN.match(cleaned):
+    if ".." in cleaned or not EMAIL_PATTERN.match(cleaned):
         raise ValidationError("Некорректный формат адреса электронной почты.")
     return cleaned
 

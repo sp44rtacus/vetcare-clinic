@@ -10,6 +10,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from config.settings import AppConfig, load_config  # noqa: E402
+from vetcare.database import SQLiteStorage  # noqa: E402
 from vetcare.domain.entities import (  # noqa: E402
     Appointment,
     AppointmentStatus,
@@ -39,19 +40,28 @@ class VetCareApp:
         auth_service: AuthService | None = None,
         emkp_service: EmkpService | None = None,
         schedule_service: ScheduleService | None = None,
+        *,
+        use_sqlite: bool = False,
+        storage: SQLiteStorage | None = None,
     ) -> None:
         self.config: AppConfig = config or load_config()
         setup_logging(log_file=self.config.log_file, level=self.config.log_level)
-        self.auth_service: AuthService = auth_service or AuthService(
-            iterations=self.config.pbkdf2_iterations
+        self._owns_storage = storage is None and use_sqlite
+        self.storage: SQLiteStorage | None = storage or (
+            SQLiteStorage(self.config.db_path) if use_sqlite else None
         )
-        self.emkp_service: EmkpService = emkp_service or EmkpService()
+        self.auth_service: AuthService = auth_service or AuthService(
+            iterations=self.config.pbkdf2_iterations,
+            storage=self.storage,
+        )
+        self.emkp_service: EmkpService = emkp_service or EmkpService(storage=self.storage)
         self.schedule_service: ScheduleService = schedule_service or ScheduleService(
             auth_service=self.auth_service,
             emkp_service=self.emkp_service,
             start_hour=self.config.work_start_hour,
             end_hour=self.config.work_end_hour,
             slot_minutes=self.config.slot_minutes,
+            storage=self.storage,
         )
         self._current_session: AuthSession | None = None
         self._current_user: User | None = None
@@ -107,6 +117,8 @@ class VetCareApp:
     def shutdown(self) -> None:
         """Корректно завершает работу приложения и освобождает файловые ресурсы."""
         self.logout()
+        if self._owns_storage and self.storage is not None:
+            self.storage.close()
         logger.info("VetCareApp shutdown completed")
         close_logging()
 
@@ -212,10 +224,19 @@ class VetCareApp:
             pet_id=pet_id, actor_id=actor.id, actor_role=actor.role, today=today
         )
 
-    def get_free_slots(self, vet_id: str, target_date: date) -> list[datetime]:
+    def get_free_slots(
+        self,
+        vet_id: str,
+        target_date: date,
+        *,
+        include_past: bool = False,
+        now: datetime | None = None,
+    ) -> list[datetime]:
         """Возвращает свободные слоты врача на выбранную дату."""
         self._require_auth()
-        return self.schedule_service.get_free_slots(vet_id=vet_id, target_date=target_date)
+        return self.schedule_service.get_free_slots(
+            vet_id=vet_id, target_date=target_date, include_past=include_past, now=now
+        )
 
     def book_appointment(
         self,
@@ -224,6 +245,9 @@ class VetCareApp:
         service_id: str,
         scheduled_at: datetime,
         notes: str = "",
+        *,
+        allow_past: bool = False,
+        now: datetime | None = None,
     ) -> Appointment:
         """Бронирует свободный слот приёма."""
         actor = self._require_auth()
@@ -235,6 +259,8 @@ class VetCareApp:
             actor_id=actor.id,
             actor_role=actor.role,
             notes=notes,
+            allow_past=allow_past,
+            now=now,
         )
 
     def confirm_appointment(self, appointment_id: str) -> Appointment:
@@ -242,11 +268,22 @@ class VetCareApp:
         actor = self._require_auth()
         return self.schedule_service.confirm_appointment(appointment_id, actor_role=actor.role)
 
-    def reschedule_appointment(self, appointment_id: str, new_dt: datetime) -> Appointment:
+    def reschedule_appointment(
+        self,
+        appointment_id: str,
+        new_dt: datetime,
+        *,
+        allow_past: bool = False,
+        now: datetime | None = None,
+    ) -> Appointment:
         """Переносит подтверждённую запись на другое свободное время."""
         actor = self._require_auth()
         return self.schedule_service.reschedule_appointment(
-            appointment_id=appointment_id, new_dt=new_dt, actor_role=actor.role
+            appointment_id=appointment_id,
+            new_dt=new_dt,
+            actor_role=actor.role,
+            allow_past=allow_past,
+            now=now,
         )
 
     def cancel_appointment(self, appointment_id: str) -> Appointment:

@@ -4,7 +4,7 @@
 
 Проект выполняется в рамках практической работы по специальности **09.02.07 «Информационные системы и программирование»** (группа **ИСП 431**, студент **Ундун С. А.**).
 
-**Текущий статус:** `Релиз v1.0.0 (День 13 завершён)` — организована стратегия ветвления **Git Flow** (`main`, `develop`, `feature/*`, `release/1.0.0`), выполнен Pull Request `#1` с Code Review, разрешён конфликт слияния, подготовлены `CHANGELOG.md`, `GIT_WORKFLOW.md`, `RELEASE_NOTES.md`, создан аннотированный тег `v1.0.0` и опубликован GitHub Release (`75/75 passed`, `Ruff = 0`).
+**Текущий статус:** `Релиз v1.0.0 + Full-Stack Web UI & SQLite` — подключены веб-интерфейс (**FastAPI + Jinja2 + CSS/JS**), постоянная база данных **SQLiteStorage**, загрузка `.env`, защита от записи в прошлое, улучшенный ролевой CLI (`--db`, выбор `1..N`), материалы защиты (День 15) и отчёт независимой экспертизы (День 16). Все **89 автотестов** и линтер `Ruff` (`0` замечаний) проходят в CI.
 
 ---
 
@@ -32,14 +32,14 @@
 
 ---
 
-## Используемые технологии (планируемый стек)
+## Используемые технологии
 
-- **Язык программирования:** Python 3.12+
-- **Веб-фреймворк:** FastAPI + Jinja2
-- **База данных:** SQLite + SQLAlchemy ORM
-- **Фронтенд:** HTML5, CSS3, Bootstrap 5
-- **Безопасность:** `PBKDF2-HMAC-SHA256` с солью для паролей, защищённые `HttpOnly` сессии
-- **Тестирование:** `pytest`, `httpx`
+- **Язык программирования:** Python 3.12+ (`StrEnum`, `dataclasses`, `sqlite3`)
+- **Веб-фреймворк:** FastAPI + Uvicorn + Jinja2
+- **База данных:** Встроенный потокобезопасный `SQLiteStorage` (`sqlite3`, сохранение в `vetcare.db`)
+- **Фронтенд:** HTML5, адаптивный CSS3, клиентский JavaScript (`/api/slots`)
+- **Безопасность:** `PBKDF2-HMAC-SHA256` (`100 000` итераций) со случайной солью, `HttpOnly` cookie-сессии
+- **Тестирование и качество:** `pytest`, `pytest-cov`, `httpx` (`TestClient`), `ruff`
 
 ---
 
@@ -141,9 +141,10 @@ vetcare-clinic/
 │       ├── templates/              # HTML-шаблоны Jinja2 (9 страниц UI)
 │       ├── static/                 # CSS-стили и клиентский JS
 │       ├── web/                    # Фабрика FastAPI, cookie-сессии и стартовые демо-данные
-│       ├── app.py                  # Фасад интеграции VetCareApp (DI + Session Context)
-│       └── main.py                 # Единая точка входа (--web / --demo / --interactive)
-├── tests/                          # Автоматические и модульные тесты (pytest: 83 passed, coverage: 89%+)
+│       ├── database.py               # Постоянное хранилище SQLiteStorage (пользователи, ЭМКП, визиты, прививки)
+│       ├── app.py                  # Фасад интеграции VetCareApp (DI + Session Context + SQLite)
+│       └── main.py                 # Единая точка входа (--web / --demo / --interactive [--db])
+├── tests/                          # Автоматические и модульные тесты (pytest: 89 passed)
 ├── .gitignore
 ├── CHANGELOG.md                    # Журнал изменений релиза v1.0.0
 ├── LICENSE
@@ -171,6 +172,7 @@ vetcare-clinic/
 - [x] **День 13:** Стратегия ветвления Git Flow (`GIT_WORKFLOW.md`), функциональные ветки, Pull Request `#1`, разрешение конфликта слияния, `CHANGELOG.md`, тег и GitHub Release `v1.0.0` (`75/75 passed`).
 - [x] **День 14:** Пользовательская документация (`USER_GUIDE.md`), инструкция по установке (`INSTALLATION_GUIDE.md`), диагностика ошибок (`TROUBLESHOOTING.md`), обновление `README.md` и проверка в чистой среде (`76/76 passed`).
 - [x] **День 15:** Презентация защиты (`Project_Presentation.pptx`, 15 слайдов), текст выступления (`Speech.docx`), 18 вопросов комиссии (`Defense_Questions.docx`), сценарий демонстрации, репетиция и финальная проверка (`77/77 passed`).
+- [x] **День 16 и доработка Full-Stack:** Веб-интерфейс FastAPI + Jinja2 (`--web`), постоянная БД `SQLiteStorage`, чтение `.env`, запрет записи в прошлое, строгая валидация email, ролевой CLI (`--db`, выбор `1..N`), отчёт экспертизы `practice/day16/Expert_Report.docx` (`89/89 passed`).
 
 ---
 
@@ -190,8 +192,8 @@ python src/vetcare/main.py --web                               # Веб-инте
 python src/vetcare/main.py --version                           # Вывод версии: VetCare 1.0.0
 python -m ruff check src tests config                       # Статический анализ (0 замечаний)
 python src/vetcare/main.py                                    # Сквозной прогон 5 сценариев (--demo)
-python src/vetcare/main.py --interactive                       # Интерактивное меню CLI
-python -m pytest -v --cov=src/vetcare --cov-branch            # Все 83 теста + отчёт о покрытии
+python src/vetcare/main.py --interactive --db                  # Консольное меню с сохранением в vetcare.db
+python -m pytest -v --cov=src/vetcare --cov-branch            # Все 89 тестов + отчёт о покрытии
 ```
 
 **Демо-аккаунты веб-интерфейса (`--web`):**

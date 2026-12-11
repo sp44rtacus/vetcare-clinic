@@ -27,9 +27,15 @@ def generate_daily_slots(
 def filter_free_slots(
     all_slots: list[datetime],
     occupied_datetimes: set[datetime],
+    *,
+    min_dt: datetime | None = None,
 ) -> list[datetime]:
-    """Исключает уже занятые временные интервалы из расписания врача."""
-    return [slot for slot in all_slots if slot not in occupied_datetimes]
+    """Исключает занятые (и при необходимости уже прошедшие) слоты из расписания врача."""
+    return [
+        slot
+        for slot in all_slots
+        if slot not in occupied_datetimes and (min_dt is None or slot > min_dt)
+    ]
 
 
 def is_valid_slot(

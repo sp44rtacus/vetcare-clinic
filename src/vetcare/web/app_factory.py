@@ -22,9 +22,10 @@ def create_web_app(
     *,
     config: AppConfig | None = None,
     seed_demo: bool = True,
+    use_sqlite: bool = True,
 ) -> FastAPI:
     """Создаёт и настраивает экземпляр FastAPI поверх ядра VetCareApp."""
-    core = vet_app or VetCareApp(config=config or load_config())
+    core = vet_app or VetCareApp(config=config or load_config(), use_sqlite=use_sqlite)
     if seed_demo:
         seed_web_demo_data(core)
 

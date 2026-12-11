@@ -3,7 +3,7 @@
 import argparse
 import sys
 from collections.abc import Callable
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 SRC_DIR = Path(__file__).resolve().parent.parent
@@ -29,7 +29,7 @@ DEFAULT_CLI_BREED = "Без породы"
 DEFAULT_CLI_BIRTH_DATE = date(2023, 1, 1)
 DEFAULT_CLI_SERVICE_ID = "srv_primary"
 CLI_PREVIEW_SLOTS_COUNT = 6
-DEMO_VISIT_DAY = date(2026, 9, 25)
+DEMO_VISIT_DAY = date.today() + timedelta(days=2)
 DEMO_VACCINE_INTERVAL_DAYS = 365
 
 
@@ -39,15 +39,27 @@ def _parse_weight_input(raw_value: str) -> float:
 
 
 def _seed_initial_staff(app: VetCareApp) -> tuple[User, User]:
-    """Создаёт стартовых администратора и ветеринарного врача для работы клиники."""
-    admin = app.auth_service.register_user(
-        "Смирнова Анна Петровна",
-        "admin@vetcare.ru",
-        "+79990000001",
-        "admin123",
-        role=UserRole.ADMIN,
-        actor_role=UserRole.ADMIN,
+    """Создаёт стартовых администратора и врача при пустой базе клиники."""
+    existing_admins = app.auth_service.list_users_by_role(UserRole.ADMIN)
+    existing_vets = app.auth_service.list_users_by_role(UserRole.VET)
+    if existing_admins and existing_vets:
+        return existing_admins[0], existing_vets[0]
+
+    admin = (
+        existing_admins[0]
+        if existing_admins
+        else app.auth_service.register_user(
+            "Смирнова Анна Петровна",
+            "admin@vetcare.ru",
+            "+79990000001",
+            "admin123",
+            role=UserRole.ADMIN,
+            actor_role=UserRole.ADMIN,
+        )
     )
+    if existing_vets:
+        return admin, existing_vets[0]
+
     app.login("admin@vetcare.ru", "admin123")
     vet = app.register_staff(
         "Соколов Игорь Дмитриевич",
@@ -205,40 +217,153 @@ def _cli_login(app: VetCareApp) -> bool:
     return True
 
 
+def _pick_by_index_or_id(items: list, prompt: str, label_fn: Callable) -> object:
+    """Выводит нумерованный список и позволяет выбрать объект по номеру или ID."""
+    for idx, item in enumerate(items, start=1):
+        print(f"  {idx}. {label_fn(item)}")
+    raw = input(prompt).strip()
+    if not raw:
+        return None
+    if raw.isdigit():
+        num = int(raw)
+        if 1 <= num <= len(items):
+            return items[num - 1]
+    for item in items:
+        if getattr(item, "id", None) == raw:
+            return item
+    return raw
+
+
 def _cli_add_pet(app: VetCareApp) -> bool:
-    """Создаёт электронную карту питомца в интерактивном CLI."""
+    """Создаёт электронную карту питомца в интерактивном CLI с проверкой RBAC до ввода."""
+    if app.current_user is None:
+        raise PermissionDeniedError("Операция запрещена: требуется вход в систему.")
+    if app.current_user.role not in (UserRole.OWNER, UserRole.ADMIN):
+        raise PermissionDeniedError(
+            "Создавать карты питомцев может только Владелец или Администратор."
+        )
+
+    target_owner_id: str | None = None
+    if app.current_user.role == UserRole.ADMIN:
+        owners = app.auth_service.list_users_by_role(UserRole.OWNER)
+        if not owners:
+            print(
+                "[ОШИБКА]: В системе нет ни одного владельца. "
+                "Сначала зарегистрируйте владельца (п. 2)."
+            )
+            return True
+        print("Выберите владельца питомца:")
+        chosen = _pick_by_index_or_id(
+            owners, "Номер владельца (или ID) > ", lambda u: f"{u.full_name} ({u.email})"
+        )
+        if isinstance(chosen, User):
+            target_owner_id = chosen.id
+        elif isinstance(chosen, str):
+            target_owner_id = chosen
+        else:
+            print("[ОШИБКА ВВОДА]: Необходимо указать владельца.")
+            return True
+
     name = input("Кличка: ")
     species = input("Вид (Кот/Собака): ")
     weight = _parse_weight_input(input("Вес (кг): "))
-    pet = app.add_pet(name, species, DEFAULT_CLI_BREED, DEFAULT_CLI_BIRTH_DATE, weight)
+    pet = app.add_pet(
+        name,
+        species,
+        DEFAULT_CLI_BREED,
+        DEFAULT_CLI_BIRTH_DATE,
+        weight,
+        owner_id=target_owner_id,
+    )
     print(f"[+] Создана карта [{pet.id}] для {pet.name}")
     return True
 
 
+def _resolve_cli_pet_id(app: VetCareApp) -> str | None:
+    """Показывает список доступных питомцев и возвращает выбранный pet_id или None."""
+    pets = (
+        app.emkp_service.list_pets_by_owner(app.current_user.id)  # type: ignore[union-attr]
+        if app.current_user.role == UserRole.OWNER  # type: ignore[union-attr]
+        else app.search_pets("")
+    )
+    if not pets:
+        print("[ОШИБКА]: Нет доступных карт питомцев. Сначала создайте карту (пункт 4).")
+        return None
+    print("Выберите питомца (номер или ID):")
+    picked = _pick_by_index_or_id(
+        pets, "Номер или ID питомца > ", lambda p: f"[{p.id}] {p.name} ({p.species})"
+    )
+    if picked is None:
+        print("[ОШИБКА ВВОДА]: ID питомца не указан.")
+        return None
+    return picked.id if isinstance(picked, PetCard) else str(picked)
+
+
 def _cli_book_appointment(app: VetCareApp) -> bool:
-    """Создаёт запись на приём с отображением свободных слотов на сегодня."""
+    """Создаёт запись на приём с выбором питомца и показом актуальных слотов."""
     if app.current_user is None:
         raise PermissionDeniedError("Операция запрещена: требуется вход в систему.")
+    if app.current_user.role not in (UserRole.OWNER, UserRole.ADMIN):
+        raise PermissionDeniedError("Запись на приём доступна только Владельцу или Администратору.")
+
+    pet_id = _resolve_cli_pet_id(app)
+    if not pet_id:
+        return True
+
     vets = app.list_vets()
     if not vets:
         print("[ОШИБКА]: В системе нет доступных ветеринарных врачей.")
         return True
+    vet = vets[0]
+
     target_day = date.today()
-    free_slots = app.get_free_slots(vets[0].id, target_day)
+    free_slots = app.get_free_slots(vet.id, target_day)
     if not free_slots:
-        print("[ОШИБКА]: На сегодня свободных слотов не осталось.")
+        target_day = date.today() + timedelta(days=1)
+        free_slots = app.get_free_slots(vet.id, target_day)
+    if not free_slots:
+        print("[ОШИБКА]: Свободных слотов на ближайшие дни не осталось.")
         return True
+
     preview_slots = ", ".join(s.strftime("%H:%M") for s in free_slots[:CLI_PREVIEW_SLOTS_COUNT])
-    print(f"Доступные слоты на {target_day}: {preview_slots} ...")
-    pet_id = input("ID питомца: ").strip()
-    slot_str = input(f"Время ЧЧ:ММ (Enter для {free_slots[0].strftime('%H:%M')}): ").strip()
-    slot = (
-        datetime.combine(target_day, datetime.strptime(slot_str, "%H:%M").time())
-        if slot_str
-        else free_slots[0]
-    )
-    appt = app.book_appointment(pet_id, vets[0].id, DEFAULT_CLI_SERVICE_ID, slot)
-    print(f"[+] Создана запись [{appt.id}] на {slot}")
+    print(f"Врач: {vet.full_name} | Слоты на {target_day}: {preview_slots} ...")
+    slot_raw = input(
+        f"Время ЧЧ:ММ или ГГГГ-ММ-ДД ЧЧ:ММ (Enter для {free_slots[0].strftime('%H:%M')}): "
+    ).strip()
+    if not slot_raw:
+        slot = free_slots[0]
+    elif " " in slot_raw:
+        slot = datetime.strptime(slot_raw, "%Y-%m-%d %H:%M")
+    else:
+        slot = datetime.combine(target_day, datetime.strptime(slot_raw, "%H:%M").time())
+    appt = app.book_appointment(pet_id, vet.id, DEFAULT_CLI_SERVICE_ID, slot)
+    print(f"[+] Создана запись [{appt.id}] на {slot.strftime('%Y-%m-%d %H:%M')}")
+    return True
+
+
+def _cli_show_records(app: VetCareApp) -> bool:
+    """Показывает карты питомцев и записи пользователя (а для персонала — сводку)."""
+    if app.current_user is None:
+        raise PermissionDeniedError("Для просмотра карт и записей требуется вход в систему.")
+    user = app.current_user
+    if user.role in (UserRole.ADMIN, UserRole.VET):
+        summary = app.get_clinic_summary()
+        pets = app.search_pets("")
+        appts = app.schedule_service.list_appointments()
+        print(
+            f"Сводка клиники: записей={summary['total_appointments']}, "
+            f"карт={len(pets)}, предупреждений по прививкам={summary['vaccine_alerts']}"
+        )
+    else:
+        pets = app.emkp_service.list_pets_by_owner(user.id)
+        my_ids = {p.id for p in pets}
+        appts = [a for a in app.schedule_service.list_appointments() if a.pet_id in my_ids]
+    print(f"Карты питомцев ({len(pets)}):")
+    for p in pets:
+        print(f"  - [{p.id}] {p.name} ({p.species}, {p.weight_kg} кг)")
+    print(f"Записи на приём ({len(appts)}):")
+    for a in appts:
+        print(f"  - [{a.id}] {a.scheduled_at.strftime('%Y-%m-%d %H:%M')} | {a.status.value}")
     return True
 
 
@@ -251,8 +376,7 @@ def _cli_logout(app: VetCareApp) -> bool:
 
 def _cli_exit(app: VetCareApp) -> bool:
     """Завершает работу интерактивного приложения."""
-    app.logout()
-    logger.info("Application shutdown completed")
+    app.shutdown()
     print("Работа VetCare завершена корректно.")
     return False
 
@@ -265,6 +389,7 @@ CLI_COMMANDS: dict[str, Callable[[VetCareApp], bool]] = {
     "4": _cli_add_pet,
     "5": _cli_book_appointment,
     "6": _cli_logout,
+    "7": _cli_show_records,
 }
 
 
@@ -295,35 +420,38 @@ def _execute_cli_action(choice: str, app: VetCareApp) -> bool:
     return True
 
 
-def run_interactive_cli() -> None:
+def run_interactive_cli(use_sqlite: bool = False) -> None:
     """Запускает интерактивное консольное меню для работы с VetCare."""
-    app = VetCareApp()
+    app = VetCareApp(use_sqlite=use_sqlite)
     _seed_initial_staff(app)
-    logger.info("Application started in interactive CLI mode")
+    storage_label = f"SQLite ({app.config.db_path.name})" if use_sqlite else "в памяти сеанса"
+    logger.info("Application started in interactive CLI mode (sqlite=%s)", use_sqlite)
     print(
         "Интерактивный режим VetCare (учётные записи: admin@vetcare.ru / sokolov@vetcare.ru)"
     )
+    print(f"Режим хранения: {storage_label}")
 
     while True:
         user_label = app.current_user.full_name if app.current_user else "Гость"
         print(f"\n--- Меню [{user_label}] ---")
         print(
-            "1. Список услуг и врачей  2. Регистрация  3. Вход  "
-            "4. Питомец  5. Запись  6. Выход  0. Закрыть"
+            "1. Каталог  2. Регистрация  3. Вход  4. Питомец  "
+            "5. Запись  6. Выход  7. Мои карты/записи  0. Закрыть"
         )
         try:
             choice = input("Выберите действие > ").strip()
         except (EOFError, KeyboardInterrupt):
-            app.logout()
-            logger.info("Application shutdown completed (EOF/Interrupt)")
+            app.shutdown()
             print("\nРабота VetCare завершена.")
             break
         if not _execute_cli_action(choice, app):
             break
 
 
-def run_web_server(host: str | None = None, port: int | None = None) -> None:
-    """Запускает локальный веб-сервер FastAPI + Jinja2 с готовыми демо-данными."""
+def run_web_server(
+    host: str | None = None, port: int | None = None, *, use_sqlite: bool = True
+) -> None:
+    """Запускает локальный веб-сервер FastAPI + Jinja2 с постоянной БД SQLite."""
     import uvicorn
 
     from vetcare.web.app_factory import create_web_app
@@ -337,7 +465,11 @@ def run_web_server(host: str | None = None, port: int | None = None) -> None:
         "Демо: owner=petrov@vetcare.ru/owner123 | "
         "vet=sokolov@vetcare.ru/vetpass123 | admin=admin@vetcare.ru/admin123"
     )
-    uvicorn.run(create_web_app(config=config, seed_demo=True), host=bind_host, port=bind_port)
+    uvicorn.run(
+        create_web_app(config=config, seed_demo=True, use_sqlite=use_sqlite),
+        host=bind_host,
+        port=bind_port,
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -349,6 +481,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--host", default=None, help="Хост веб-сервера (по умолчанию 127.0.0.1)")
     parser.add_argument(
         "--port", type=int, default=None, help="Порт веб-сервера (по умолчанию 8000)"
+    )
+    parser.add_argument(
+        "--db",
+        action="store_true",
+        help="Включить сохранение в SQLite-файл БД для режима --interactive",
     )
     parser.add_argument(
         "--interactive", action="store_true", help="Запуск интерактивного меню CLI"
@@ -368,7 +505,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.web:
             run_web_server(host=args.host, port=args.port)
         elif args.interactive:
-            run_interactive_cli()
+            run_interactive_cli(use_sqlite=args.db)
         else:
             run_e2e_integration_demo()
         return 0

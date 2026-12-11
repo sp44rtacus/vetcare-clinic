@@ -73,7 +73,7 @@ def test_scenario_4_booking_conflict_confirm_reschedule(integrated_app: VetCareA
     integrated_app.login("olga@mail.ru", "pass123")
     pet = integrated_app.add_pet("Марта", "Кошка", "Шотландская", date(2021, 5, 1), 3.8)
 
-    day = date(2026, 9, 25)
+    day = date.today() + timedelta(days=5)
     slot_10 = datetime.combine(day, time(10, 0))
     slot_11 = datetime.combine(day, time(11, 0))
 
@@ -95,7 +95,7 @@ def test_scenario_5_visit_vaccination_alerts_and_summary(integrated_app: VetCare
     integrated_app.login("max@mail.ru", "pass123")
     pet = integrated_app.add_pet("Бим", "Собака", "Бигль", date(2020, 4, 10), 11.5)
 
-    visit_day = date(2026, 9, 25)
+    visit_day = date.today() + timedelta(days=5)
     appt = integrated_app.book_appointment(
         pet.id, vet.id, "srv_vaccine", datetime.combine(visit_day, time(12, 0))
     )
@@ -112,9 +112,9 @@ def test_scenario_5_visit_vaccination_alerts_and_summary(integrated_app: VetCare
     )
     assert completed.status == AppointmentStatus.COMPLETED
     assert med_rec.diagnosis == "Здоров"
-    assert vac.next_due_date == date(2027, 9, 25)
+    assert vac.next_due_date == visit_day + timedelta(days=365)
 
-    summary = integrated_app.get_clinic_summary(today=date(2027, 9, 15))
+    summary = integrated_app.get_clinic_summary(today=vac.next_due_date - timedelta(days=10))
     assert summary["total_appointments"] == 1
     assert summary["by_status"]["COMPLETED"] == 1
     assert summary["vaccine_alerts"] == 1
@@ -126,8 +126,9 @@ def test_no_show_lifecycle_and_filtering(integrated_app: VetCareApp) -> None:
     integrated_app.register_owner("Кирилл", "kirill@mail.ru", "+79007777777", "pass123")
     integrated_app.login("kirill@mail.ru", "pass123")
     pet = integrated_app.add_pet("Рыжик", "Кот", "Беспородный", date(2023, 6, 1), 4.1)
+    future_day = date.today() + timedelta(days=6)
     appt = integrated_app.book_appointment(
-        pet.id, vet.id, "srv_consult", datetime(2026, 9, 26, 16, 0)
+        pet.id, vet.id, "srv_consult", datetime.combine(future_day, time(16, 0))
     )
 
     integrated_app.login("admin@vet.ru", "admin123")
@@ -135,7 +136,7 @@ def test_no_show_lifecycle_and_filtering(integrated_app: VetCareApp) -> None:
     no_show_appt = integrated_app.mark_no_show(appt.id)
     assert no_show_appt.status == AppointmentStatus.NO_SHOW
     filtered = integrated_app.schedule_service.list_appointments(
-        vet_id=vet.id, target_date=date(2026, 9, 26), status=AppointmentStatus.NO_SHOW
+        vet_id=vet.id, target_date=future_day, status=AppointmentStatus.NO_SHOW
     )
     assert len(filtered) == 1
 
