@@ -13,6 +13,7 @@ for p in (str(ROOT_DIR), str(SCRIPTS_DIR)):
         sys.path.insert(0, p)
 
 from generate_report import (  # noqa: E402
+    build_standard_title_page,
     add_body_paragraph,
     add_bullet,
     add_run,
@@ -41,72 +42,11 @@ def add_screenshot(doc: Document, filename: str, caption: str, width_cm: float =
 
 
 def build_title_page_day9(doc: Document) -> None:
-    """Формирует титульный лист отчёта по девятому дню практики."""
-    for text in (
-        "ДЕПАРТАМЕНТ ОБРАЗОВАНИЯ И НАУКИ",
-        "ГОСУДАРСТВЕННОЕ БЮДЖЕТНОЕ ПРОФЕССИОНАЛЬНОЕ ОБРАЗОВАТЕЛЬНОЕ УЧРЕЖДЕНИЕ",
-    ):
-        p = doc.add_paragraph()
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p.paragraph_format.space_before = Pt(0)
-        p.paragraph_format.space_after = Pt(4)
-        add_run(p, text, size=12, bold=True)
-
-    doc.add_paragraph().paragraph_format.space_before = Pt(48)
-
-    p_title = doc.add_paragraph()
-    p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_title.paragraph_format.space_after = Pt(8)
-    add_run(p_title, "ОТЧЕТ ПО ПРАКТИЧЕСКОЙ РАБОТЕ", size=16, bold=True)
-
-    p_day = doc.add_paragraph()
-    p_day.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_day.paragraph_format.space_after = Pt(28)
-    add_run(
-        p_day,
+    """Формирует титульный лист отчёта по дню 9 практики."""
+    build_standard_title_page(
+        doc,
         "День 9. Проведение ручного тестирования программного проекта",
-        size=13,
-        bold=True,
     )
-
-    p_topic_label = doc.add_paragraph()
-    p_topic_label.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_topic_label.paragraph_format.space_after = Pt(6)
-    add_run(p_topic_label, "Тема индивидуального программного проекта:", size=12)
-
-    p_topic = doc.add_paragraph()
-    p_topic.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_topic.paragraph_format.space_after = Pt(48)
-    add_run(
-        p_topic,
-        "«Информационная система ветеринарной клиники\n"
-        "(запись на приём, электронная карта питомца, график прививок и назначений) — VetCare»",
-        size=13,
-        bold=True,
-    )
-
-    meta_lines = [
-        "Выполнил: студент группы ИСП 431",
-        "Специальность: 09.02.07 «Информационные системы и программирование»",
-        "Ундун С. А.",
-        "",
-        "Проверил: преподаватель",
-        "Роман Владимирович",
-    ]
-    for line in meta_lines:
-        p = doc.add_paragraph()
-        p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        p.paragraph_format.space_before = Pt(0)
-        p.paragraph_format.space_after = Pt(4)
-        add_run(p, line, size=12)
-
-    doc.add_paragraph().paragraph_format.space_before = Pt(64)
-
-    p_year = doc.add_paragraph()
-    p_year.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    add_run(p_year, "2026 г.", size=12)
-
-    doc.add_page_break()
 
 
 def _add_bug_report_block(

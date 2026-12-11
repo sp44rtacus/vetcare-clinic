@@ -188,21 +188,30 @@ def add_styled_table(
             add_run(p, value, size=10, bold=is_bold)
 
 
-def build_title_page(doc: Document) -> None:
-    """Формирует титульный лист по образцу учебной практики."""
-    top_lines = [
-        ("ДЕПАРТАМЕНТ ОБРАЗОВАНИЯ И НАУКИ", True, 12),
-        ("ГОСУДАРСТВЕННОЕ БЮДЖЕТНОЕ ПРОФЕССИОНАЛЬНОЕ ОБРАЗОВАТЕЛЬНОЕ УЧРЕЖДЕНИЕ", True, 12),
-    ]
-    for text, is_bold, size in top_lines:
+COLLEGE_HEADER_LINES = (
+    "МИНИСТЕРСТВО ОБРАЗОВАНИЯ НОВОСИБИРСКОЙ ОБЛАСТИ",
+    "ГОСУДАРСТВЕННОЕ БЮДЖЕТНОЕ ПРОФЕССИОНАЛЬНОЕ ОБРАЗОВАТЕЛЬНОЕ УЧРЕЖДЕНИЕ НОВОСИБИРСКОЙ ОБЛАСТИ",
+    "«НОВОСИБИРСКИЙ ЭЛЕКТРОМЕХАНИЧЕСКИЙ КОЛЛЕДЖ»",
+)
+COLLEGE_CITY_YEAR = "г. Новосибирск, 2026 г."
+
+
+def build_standard_title_page(
+    doc: Document,
+    day_subtitle: str,
+    *,
+    extra_meta: list[str] | None = None,
+) -> None:
+    """Формирует единый титульный лист отчёта по практике ГБПОУ НСО «НЭК»."""
+    for text in COLLEGE_HEADER_LINES:
         p = doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p.paragraph_format.space_before = Pt(0)
-        p.paragraph_format.space_after = Pt(4)
-        add_run(p, text, size=size, bold=is_bold)
+        p.paragraph_format.space_after = Pt(3)
+        add_run(p, text, size=12, bold=True)
 
     spacer1 = doc.add_paragraph()
-    spacer1.paragraph_format.space_before = Pt(48)
+    spacer1.paragraph_format.space_before = Pt(34)
 
     p_title = doc.add_paragraph()
     p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -211,13 +220,8 @@ def build_title_page(doc: Document) -> None:
 
     p_day = doc.add_paragraph()
     p_day.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_day.paragraph_format.space_after = Pt(28)
-    add_run(
-        p_day,
-        "День 1. Выбор темы проекта, анализ предметной области и формирование MVP",
-        size=13,
-        bold=True,
-    )
+    p_day.paragraph_format.space_after = Pt(22)
+    add_run(p_day, day_subtitle, size=13, bold=True)
 
     p_topic_label = doc.add_paragraph()
     p_topic_label.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -226,7 +230,7 @@ def build_title_page(doc: Document) -> None:
 
     p_topic = doc.add_paragraph()
     p_topic.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_topic.paragraph_format.space_after = Pt(48)
+    p_topic.paragraph_format.space_after = Pt(34)
     add_run(
         p_topic,
         "«Информационная система ветеринарной клиники\n"
@@ -235,7 +239,7 @@ def build_title_page(doc: Document) -> None:
         bold=True,
     )
 
-    meta_lines = [
+    meta_lines = list(extra_meta or []) + [
         "Выполнил: студент группы ИСП 431",
         "Специальность: 09.02.07 «Информационные системы и программирование»",
         "Ундун С. А.",
@@ -251,13 +255,21 @@ def build_title_page(doc: Document) -> None:
         add_run(p, line, size=12)
 
     spacer2 = doc.add_paragraph()
-    spacer2.paragraph_format.space_before = Pt(64)
+    spacer2.paragraph_format.space_before = Pt(34)
 
     p_year = doc.add_paragraph()
     p_year.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    add_run(p_year, "2026 г.", size=12)
+    add_run(p_year, COLLEGE_CITY_YEAR, size=12)
 
     doc.add_page_break()
+
+
+def build_title_page(doc: Document) -> None:
+    """Формирует титульный лист первого дня практики."""
+    build_standard_title_page(
+        doc,
+        "День 1. Выбор темы проекта, анализ предметной области и формирование MVP",
+    )
 
 
 def build_report() -> None:

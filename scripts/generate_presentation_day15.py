@@ -167,15 +167,28 @@ def build_presentation() -> None:
     # 1. Титульный слайд
     s1 = prs.slides.add_slide(blank)
     _set_bg(s1, NAVY)
-    accent_bar = s1.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.8), Inches(1.4), Inches(0.14), Inches(4.5))
+    accent_bar = s1.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.8), Inches(0.85), Inches(0.14), Inches(5.7))
     accent_bar.fill.solid()
     accent_bar.fill.fore_color.rgb = TEAL_LIGHT
     accent_bar.line.fill.background()
 
-    tb = s1.shapes.add_textbox(Inches(1.25), Inches(1.4), Inches(11.0), Inches(4.7))
+    tb = s1.shapes.add_textbox(Inches(1.25), Inches(0.85), Inches(11.3), Inches(5.7))
     tf = tb.text_frame
     tf.word_wrap = True
-    p0 = tf.paragraphs[0]
+    p_org = tf.paragraphs[0]
+    r_org = p_org.add_run()
+    r_org.text = (
+        "МИНИСТЕРСТВО ОБРАЗОВАНИЯ НОВОСИБИРСКОЙ ОБЛАСТИ\n"
+        "ГОСУДАРСТВЕННОЕ БЮДЖЕТНОЕ ПРОФЕССИОНАЛЬНОЕ ОБРАЗОВАТЕЛЬНОЕ УЧРЕЖДЕНИЕ\n"
+        "НОВОСИБИРСКОЙ ОБЛАСТИ «НОВОСИБИРСКИЙ ЭЛЕКТРОМЕХАНИЧЕСКИЙ КОЛЛЕДЖ»"
+    )
+    r_org.font.name = FONT_MAIN
+    r_org.font.size = Pt(12)
+    r_org.font.bold = True
+    r_org.font.color.rgb = RGBColor(203, 213, 225)
+
+    p0 = tf.add_paragraph()
+    p0.space_before = Pt(22)
     r0 = p0.add_run()
     r0.text = "ПРОИЗВОДСТВЕННАЯ ПРАКТИКА  |  ЗАЩИТА ПРОЕКТА"
     r0.font.name = FONT_MAIN
@@ -184,7 +197,7 @@ def build_presentation() -> None:
     r0.font.color.rgb = TEAL_LIGHT
 
     p1 = tf.add_paragraph()
-    p1.space_before = Pt(18)
+    p1.space_before = Pt(14)
     r1 = p1.add_run()
     r1.text = "VetCare v1.0.0"
     r1.font.name = FONT_MAIN
@@ -201,9 +214,12 @@ def build_presentation() -> None:
     r2.font.color.rgb = RGBColor(203, 213, 225)
 
     p3 = tf.add_paragraph()
-    p3.space_before = Pt(48)
+    p3.space_before = Pt(34)
     r3 = p3.add_run()
-    r3.text = "Выполнил: студент группы ИСП 431 Ундун С. А. (09.02.07)\nРуководитель практики: Роман Владимирович  |  2026 г."
+    r3.text = (
+        "Выполнил: студент группы ИСП 431 Ундун С. А. (09.02.07)\n"
+        "Руководитель практики: Роман Владимирович  |  г. Новосибирск, 2026 г."
+    )
     r3.font.name = FONT_MAIN
     r3.font.size = Pt(15)
     r3.font.color.rgb = RGBColor(148, 163, 184)
