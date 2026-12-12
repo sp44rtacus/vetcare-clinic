@@ -16,16 +16,22 @@
       </a>
 
       <nav class="nav-links">
-        <a href="/">Главная</a>
+        <a href="/" class="{% if active_nav == 'home' %}active{% endif %}">Главная</a>
         {% if user %}
-          <a href="/pets">ЭМКП (Питомцы)</a>
-          <a href="/appointments">Запись и приёмы</a>
+          <a href="/pets" class="{% if active_nav == 'pets' %}active{% endif %}">
+            {% if user.role == "OWNER" %}Мои питомцы{% elif user.role == "VET" %}База ЭМКП{% else %}Реестр ЭМКП{% endif %}
+          </a>
+          <a href="/appointments" class="{% if active_nav == 'appointments' %}active{% endif %}">
+            {% if user.role == "OWNER" %}Запись и визиты{% elif user.role == "VET" %}Мои приёмы{% else %}Регистратура{% endif %}
+          </a>
           {% if user.role in ("ADMIN", "VET") %}
-            <a href="/admin">Панель клиники</a>
+            <a href="/admin" class="{% if active_nav == 'admin' %}active{% endif %}">
+              {% if user.role == "ADMIN" %}Управление клиникой{% else %}Сводка клиники{% endif %}
+            </a>
           {% endif %}
         {% else %}
-          <a href="/auth/login">Вход</a>
-          <a href="/auth/register">Регистрация</a>
+          <a href="/auth/login" class="{% if active_nav == 'login' %}active{% endif %}">Вход</a>
+          <a href="/auth/register" class="{% if active_nav == 'register' %}active{% endif %}">Регистрация</a>
         {% endif %}
       </nav>
 
@@ -54,7 +60,7 @@
   </main>
 
   <footer class="footer">
-    VetCare — Информационная система ветеринарной клиники · FastAPI + Jinja2 · {{ now_year }} г.
+    VetCare — Информационная система ветеринарной клиники · Режим работы: ежедневно 09:00–20:00 · {{ now_year }} г.
   </footer>
 
   <script src="/static/js/app.js"></script>

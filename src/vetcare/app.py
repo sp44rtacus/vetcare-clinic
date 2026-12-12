@@ -73,16 +73,25 @@ class VetCareApp:
         )
 
     def _seed_default_services(self) -> None:
-        """Заполняет базовый справочник услуг клиники при пустом каталоге."""
-        if self.schedule_service.list_services(only_active=False):
-            return
+        """Дополняет базовый справочник услуг клиники до 8 обязательных позиций."""
+        existing_ids = {s.id for s in self.schedule_service.list_services(only_active=False)}
         defaults = [
             ServiceItem("srv_primary", "Первичный осмотр ветеринара", Decimal("1200.00"), 30),
-            ServiceItem("srv_vaccine", "Профилактическая вакцинация", Decimal("1800.00"), 30),
-            ServiceItem("srv_consult", "Повторная консультация", Decimal("800.00"), 30),
+            ServiceItem(
+                "srv_vaccine", "Профилактическая вакцинация + ветпаспорт", Decimal("1800.00"), 30
+            ),
+            ServiceItem(
+                "srv_consult", "Повторная консультация и коррекция лечения", Decimal("800.00"), 30
+            ),
+            ServiceItem("srv_diagnostics", "УЗИ и экспресс-диагностика", Decimal("2200.00"), 30),
+            ServiceItem("srv_blood", "Забор крови и лабораторный анализ", Decimal("1500.00"), 30),
+            ServiceItem("srv_dentistry", "Санация и УЗ-чистка зубов", Decimal("3500.00"), 30),
+            ServiceItem("srv_surgery", "Малая хирургия и обработка ран", Decimal("2800.00"), 30),
+            ServiceItem("srv_chipping", "Чипирование и регистрация в базе", Decimal("1600.00"), 30),
         ]
         for item in defaults:
-            self.schedule_service.register_service(item, actor_role=UserRole.ADMIN)
+            if item.id not in existing_ids:
+                self.schedule_service.register_service(item, actor_role=UserRole.ADMIN)
 
     @property
     def current_user(self) -> User | None:

@@ -50,6 +50,31 @@ VACCINE_BADGES: dict[str, str] = {
     "overdue": "badge-red",
 }
 
+VET_PROFILES: dict[str, dict[str, str]] = {
+    "sokolov@vetcare.ru": {
+        "specialty": "Терапевт, УЗИ-диагност",
+        "room": "Каб. 101",
+        "experience": "Стаж 9 лет",
+    },
+    "orlova@vetcare.ru": {
+        "specialty": "Хирург, вакцинация",
+        "room": "Каб. 102",
+        "experience": "Стаж 7 лет",
+    },
+}
+
+
+def get_vet_profile(email: str) -> dict[str, str]:
+    """Возвращает специализацию, кабинет и стаж врача для карточек UI."""
+    return VET_PROFILES.get(
+        email.lower(),
+        {
+            "specialty": "Ветеринарный врач-терапевт",
+            "room": "Каб. 103",
+            "experience": "Приём 09:00–20:00",
+        },
+    )
+
 
 class WebState:
     """Контейнер сервисов и шаблонизатора для веб-обработчиков FastAPI."""
@@ -111,11 +136,13 @@ def render_page(
     base_ctx = {
         "request": request,
         "user": user,
+        "active_nav": "",
         "role_labels": ROLE_LABELS,
         "status_labels": STATUS_LABELS,
         "status_badges": STATUS_BADGES,
         "vaccine_labels": VACCINE_STATUS_LABELS,
         "vaccine_badges": VACCINE_BADGES,
+        "get_vet_profile": get_vet_profile,
         "msg": request.query_params.get("msg", ""),
         "err": context.get("err_override") or request.query_params.get("err", ""),
         "today_iso": date.today().isoformat(),

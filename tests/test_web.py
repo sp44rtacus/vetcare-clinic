@@ -183,3 +183,39 @@ def test_rbac_blocks_owner_from_admin_and_allows_vet_workflow(client: TestClient
     )
     assert vac.status_code == 200
     assert "Вангард Плюс" in vac.text
+
+
+def test_role_specific_ui_hides_booking_for_staff_and_admin_adds_service(
+    client: TestClient,
+) -> None:
+    # На главной больше услуг и информации о клинике
+    home = client.get("/")
+    assert home.status_code == 200
+    assert "УЗИ и экспресс-диагностика" in home.text
+    assert "Терапевт, УЗИ-диагност" in home.text
+
+    # Владелец видит форму записи, но не видит фильтров регистратуры
+    client.post("/auth/demo-login", data={"demo_role": "owner"})
+    owner_appts = client.get("/appointments")
+    assert "Онлайн-запись к специалисту" in owner_appts.text
+    assert "Все врачи" not in owner_appts.text
+
+    # Администратор НЕ видит форму онлайн-записи, но может добавить новую услугу
+    client.post("/auth/demo-login", data={"demo_role": "admin"})
+    admin_appts = client.get("/appointments")
+    assert "Онлайн-запись к специалисту" not in admin_appts.text
+    assert "Регистратура: журнал записей клиники" in admin_appts.text
+
+    add_srv = client.post(
+        "/admin/services",
+        data={"title": "Кардиограмма (ЭКГ) питомца", "price": "1950.00"},
+        follow_redirects=True,
+    )
+    assert add_srv.status_code == 200
+    assert "Кардиограмма (ЭКГ) питомца" in add_srv.text
+
+    # Врач НЕ видит форму онлайн-записи, а видит только очередь своих приёмов
+    client.post("/auth/demo-login", data={"demo_role": "vet"})
+    vet_appts = client.get("/appointments")
+    assert "Онлайн-запись к специалисту" not in vet_appts.text
+    assert "Очередь моих приёмов" in vet_appts.text
