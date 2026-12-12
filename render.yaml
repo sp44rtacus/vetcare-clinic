@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: vetcare-clinic
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python src/vetcare/main.py --web --host 0.0.0.0
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: VETCARE_ENV
+        value: production
+      - key: VETCARE_DB_PATH
+        value: vetcare.db
+      - key: VETCARE_LOG_FILE
+        value: application.log

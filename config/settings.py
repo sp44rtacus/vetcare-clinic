@@ -62,7 +62,9 @@ def load_config(base_dir: Path | None = None) -> AppConfig:
         app_name=_resolve_env(merged_dotenv, "VETCARE_APP_NAME", "VetCare"),
         env=_resolve_env(merged_dotenv, "VETCARE_ENV", "development"),
         host=_resolve_env(merged_dotenv, "VETCARE_HOST", "127.0.0.1"),
-        port=int(_resolve_env(merged_dotenv, "VETCARE_PORT", "8000")),
+        port=int(
+            os.environ.get("PORT") or _resolve_env(merged_dotenv, "VETCARE_PORT", "8000")
+        ),
         db_path=root / _resolve_env(merged_dotenv, "VETCARE_DB_PATH", "vetcare.db"),
         slot_minutes=int(_resolve_env(merged_dotenv, "VETCARE_SLOT_MINUTES", "30")),
         work_start_hour=int(_resolve_env(merged_dotenv, "VETCARE_WORK_START_HOUR", "9")),
