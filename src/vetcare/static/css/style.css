@@ -27,6 +27,11 @@
   box-sizing: border-box;
 }
 
+html {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
 body {
   margin: 0;
   font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
@@ -34,6 +39,8 @@ body {
   color: var(--text);
   line-height: 1.5;
   min-height: 100vh;
+  max-width: 100%;
+  overflow-x: clip;
   display: flex;
   flex-direction: column;
 }
@@ -54,6 +61,7 @@ a:hover {
   position: sticky;
   top: 0;
   z-index: 20;
+  width: 100%;
 }
 
 .topbar-inner {
@@ -128,6 +136,8 @@ a:hover {
   align-items: center;
   gap: 10px;
   font-size: 0.88rem;
+  flex-wrap: wrap;
+  max-width: 100%;
 }
 
 .role-pill {
@@ -137,6 +147,7 @@ a:hover {
   border-radius: 999px;
   font-weight: 600;
   font-size: 0.78rem;
+  white-space: nowrap;
 }
 
 .container {
@@ -190,6 +201,13 @@ a:hover {
   gap: 16px;
 }
 
+.grid-2 > *,
+.grid-3 > *,
+.stats-row > *,
+.form-grid > * {
+  min-width: 0;
+}
+
 .stats-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -224,6 +242,8 @@ a:hover {
   padding: 22px;
   box-shadow: var(--shadow);
   margin-bottom: 20px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .card-title {
@@ -234,6 +254,7 @@ a:hover {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .alert {
@@ -347,6 +368,33 @@ a:hover {
   font-family: inherit;
   font-size: 0.92rem;
   background: #ffffff;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.control-input {
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  background: #ffffff;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.search-input {
+  padding: 9px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  background: #ffffff;
+  flex: 1 1 220px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .form-group input:focus,
@@ -358,7 +406,10 @@ a:hover {
 }
 
 .table-wrap {
+  width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 table {
@@ -499,6 +550,83 @@ th {
   .grid-2,
   .grid-3 {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    position: static;
+  }
+  .topbar-inner {
+    padding: 10px 14px;
+    gap: 10px;
+  }
+  .nav-links {
+    width: 100%;
+    gap: 6px;
+  }
+  .nav-links a {
+    padding: 6px 10px;
+    font-size: 0.86rem;
+  }
+  .user-chip {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 0.84rem;
+  }
+  .container {
+    padding: 14px 12px 28px;
+  }
+  .hero {
+    padding: 18px 16px;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .hero h1 {
+    font-size: 1.32rem;
+    line-height: 1.25;
+  }
+  .hero p {
+    font-size: 0.9rem;
+  }
+  .hero-actions {
+    width: 100%;
+  }
+  .hero-actions .btn {
+    flex: 1 1 auto;
+  }
+  .stats-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    padding: 12px 14px;
+  }
+  .stat-num {
+    font-size: 1.4rem;
+  }
+  .card {
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 1.05rem;
+    margin-bottom: 10px;
+  }
+  th,
+  td {
+    padding: 8px 9px;
+    font-size: 0.84rem;
+  }
+  .actions-inline > select,
+  .actions-inline > input {
+    flex: 1 1 150px;
+    width: 100%;
+    max-width: 100%;
   }
 }
 

@@ -102,7 +102,7 @@
   {% if user.role in ("ADMIN", "VET") %}
   <form method="get" action="/appointments" class="actions-inline" style="margin-bottom: 14px;">
     {% if user.role == "ADMIN" %}
-    <select name="vet_id" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px;">
+    <select name="vet_id" class="control-input">
       <option value="">Все врачи</option>
       {% for vet in vets %}
         <option value="{{ vet.id }}" {% if vet.id == vet_filter %}selected{% endif %}>
@@ -111,7 +111,7 @@
       {% endfor %}
     </select>
     {% endif %}
-    <select name="status_filter" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px;">
+    <select name="status_filter" class="control-input">
       <option value="">Все статусы</option>
       {% for st in all_statuses %}
         <option value="{{ st.value }}" {% if st.value == status_filter %}selected{% endif %}>
@@ -123,7 +123,7 @@
       name="filter_date"
       type="date"
       value="{{ date_filter }}"
-      style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px;"
+      class="control-input"
     >
     <button class="btn btn-sm btn-secondary" type="submit">Фильтровать</button>
     {% if vet_filter or date_filter or status_filter %}
