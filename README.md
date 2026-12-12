@@ -144,11 +144,14 @@ vetcare-clinic/
 │       ├── database.py               # Постоянное хранилище SQLiteStorage (пользователи, ЭМКП, визиты, прививки)
 │       ├── app.py                  # Фасад интеграции VetCareApp (DI + Session Context + SQLite)
 │       └── main.py                 # Единая точка входа (--web / --demo / --interactive [--db])
-├── tests/                          # Автоматические и модульные тесты (pytest: 90 passed)
+├── tests/                          # Автоматические и модульные тесты (pytest)
+├── .dockerignore                   # Исключения для сборки Docker-образа
 ├── .gitignore
 ├── CHANGELOG.md                    # Журнал изменений релиза v1.0.0
+├── Dockerfile                      # Контейнерный запуск веб-приложения (uvicorn / FastAPI)
 ├── LICENSE
 ├── pyproject.toml
+├── render.yaml                     # Blueprint-конфигурация бесплатного хостинга на Render
 ├── requirements.txt
 └── README.md
 ```
@@ -200,3 +203,18 @@ python -m pytest -v --cov=src/vetcare --cov-branch            # Все 90 тес
 - **Владелец питомца:** `petrov@vetcare.ru` / `owner123`
 - **Ветеринарный врач:** `sokolov@vetcare.ru` / `vetpass123`
 - **Администратор:** `admin@vetcare.ru` / `admin123`
+
+---
+
+## Облачный деплой и Docker
+
+Проект готов к публикации в облаке (порт автоматически подхватывается из переменной окружения `PORT`, поддерживается `0.0.0.0`):
+
+- **Render (бесплатный 24/7 хостинг через Blueprint):**
+  1. Откройте [dashboard.render.com](https://dashboard.render.com) → **New +** → **Blueprint** и выберите репозиторий `sp44rtacus/vetcare-clinic`.
+  2. Render автоматически прочитает `render.yaml`, установит зависимости и запустит `python src/vetcare/main.py --web --host 0.0.0.0`.
+- **Docker:**
+  ```bash
+  docker build -t vetcare-clinic .
+  docker run -p 8000:8000 vetcare-clinic
+  ```

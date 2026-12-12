@@ -17,7 +17,7 @@ from vetcare.web.app_factory import create_web_app
 
 def test_def01_dotenv_file_is_loaded(tmp_path: Path, monkeypatch) -> None:
     """DEF-01: load_config() реально считывает настройки из файла .env."""
-    for var in ("VETCARE_APP_NAME", "VETCARE_SLOT_MINUTES", "VETCARE_DB_PATH"):
+    for var in ("VETCARE_APP_NAME", "VETCARE_SLOT_MINUTES", "VETCARE_DB_PATH", "PORT"):
         monkeypatch.delenv(var, raising=False)
     (tmp_path / ".env").write_text(
         'VETCARE_APP_NAME="TestClinicCustom"\nVETCARE_SLOT_MINUTES=15\n',
@@ -26,6 +26,14 @@ def test_def01_dotenv_file_is_loaded(tmp_path: Path, monkeypatch) -> None:
     cfg = load_config(base_dir=tmp_path)
     assert cfg.app_name == "TestClinicCustom"
     assert cfg.slot_minutes == 15
+
+
+def test_cloud_port_env_overrides_vetcare_port(tmp_path: Path, monkeypatch) -> None:
+    """Облачная переменная окружения PORT имеет приоритет над VETCARE_PORT."""
+    monkeypatch.setenv("VETCARE_PORT", "8000")
+    monkeypatch.setenv("PORT", "10000")
+    cfg = load_config(base_dir=tmp_path)
+    assert cfg.port == 10000
 
 
 def test_def02_past_booking_rejected_and_past_slots_filtered(tmp_path: Path) -> None:
