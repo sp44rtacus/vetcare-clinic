@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Панель клиники — VetCare{% endblock %}
+{% block title %}Управление клиникой — VetCare{% endblock %}
 
 {% block content %}
 <section class="stats-row">
@@ -32,15 +32,21 @@
       <table>
         <thead>
           <tr>
-            <th>ФИО</th>
+            <th>ФИО и специализация</th>
             <th>Email</th>
             <th>Роль</th>
           </tr>
         </thead>
         <tbody>
           {% for staff in admins + vets %}
+          {% set vp = get_vet_profile(staff.email) %}
           <tr>
-            <td><strong>{{ staff.full_name }}</strong></td>
+            <td>
+              <strong>{{ staff.full_name }}</strong>
+              {% if staff.role == "VET" %}
+                <br><span class="muted">{{ vp.specialty }} · {{ vp.room }}</span>
+              {% endif %}
+            </td>
             <td class="muted">{{ staff.email }}</td>
             <td><span class="role-pill">{{ role_labels[staff.role] }}</span></td>
           </tr>
@@ -78,6 +84,53 @@
         </select>
       </div>
       <button class="btn btn-primary" type="submit">Добавить сотрудника</button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <h2 class="card-title">
+      <span>Прейскурант услуг</span>
+      <span class="badge badge-blue">Позиций: {{ services|length }}</span>
+    </h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Услуга</th>
+            <th>Время</th>
+            <th>Цена</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for srv in services %}
+          <tr>
+            <td><strong>{{ srv.title }}</strong></td>
+            <td>{{ srv.duration_min }} мин</td>
+            <td><strong>{{ srv.price }} ₽</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if user.role == "ADMIN" %}
+  <section class="card">
+    <h2 class="card-title">Добавить новую услугу в каталог</h2>
+    <form method="post" action="/admin/services">
+      <div class="form-group">
+        <label for="srv-title">Название услуги</label>
+        <input id="srv-title" name="title" type="text" required placeholder="Например: Кардиограмма (ЭКГ) питомца">
+      </div>
+      <div class="form-group">
+        <label for="srv-price">Стоимость (₽)</label>
+        <input id="srv-price" name="price" type="text" required placeholder="1900.00">
+      </div>
+      <p class="muted">Стандартная длительность приёма в сетке расписания: 30 минут.</p>
+      <button class="btn btn-primary" type="submit">Добавить услугу</button>
     </form>
   </section>
   {% endif %}

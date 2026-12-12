@@ -52,11 +52,13 @@ def _filter_appointments_for_user(
     user: User,
     vet_filter: str,
     date_filter: date | None,
+    status_filter: AppointmentStatus | None,
 ) -> list[dict]:
     """Возвращает отфильтрованный список записей в рамках прав доступа пользователя."""
     raw = state.app.schedule_service.list_appointments(
         vet_id=vet_filter or None,
         target_date=date_filter,
+        status=status_filter,
     )
     rows: list[dict] = []
     for appt in raw:
@@ -67,6 +69,15 @@ def _filter_appointments_for_user(
             continue
         rows.append(_build_appointment_row(appt, user, state))
     return rows
+
+
+def _parse_optional_status(raw: str) -> AppointmentStatus | None:
+    if not raw.strip():
+        return None
+    try:
+        return AppointmentStatus(raw.strip())
+    except ValueError:
+        return None
 
 
 def _parse_optional_date(raw: str) -> date | None:
@@ -89,10 +100,11 @@ def appointments_page(
     request: Request,
     vet_id: str = Query(""),
     filter_date: str = Query(""),
+    status_filter: str = Query(""),
     book_vet_id: str = Query(""),
     book_date: str = Query(""),
 ):
-    """Страница расписания, онлайн-записи и управления приёмами."""
+    """Страница расписания, онлайн-записи (OWNER) и рабочего стола приёмов (VET/ADMIN)."""
     state = get_web_state(request)
     user = get_current_user(request, state)
     if user is None:
@@ -102,17 +114,14 @@ def appointments_page(
 
     vets = state.app.list_vets()
     services = state.app.list_services()
-    pets = (
-        state.app.emkp_service.list_pets_by_owner(user.id)
-        if user.role == UserRole.OWNER
-        else state.app.emkp_service.search_pets("", actor_role=user.role)
-    )
+    is_owner = user.role == UserRole.OWNER
+    pets = state.app.emkp_service.list_pets_by_owner(user.id) if is_owner else []
 
-    parsed_filter_date = None
     try:
         parsed_filter_date = _parse_optional_date(filter_date)
     except ValueError:
         parsed_filter_date = None
+    parsed_status = _parse_optional_status(status_filter)
 
     selected_vet = book_vet_id or (vets[0].id if vets else "")
     default_book_day = date.today() + timedelta(days=1)
@@ -123,10 +132,12 @@ def appointments_page(
 
     free_slots = (
         state.app.schedule_service.get_free_slots(selected_vet, parsed_book_date)
-        if selected_vet
+        if is_owner and selected_vet
         else []
     )
-    rows = _filter_appointments_for_user(state, user, vet_id, parsed_filter_date)
+    rows = _filter_appointments_for_user(
+        state, user, "" if is_owner else vet_id, parsed_filter_date, parsed_status
+    )
 
     return render_page(
         request,
@@ -134,16 +145,19 @@ def appointments_page(
         "appointments.html",
         {
             "user": user,
+            "active_nav": "appointments",
             "rows": rows,
             "vets": vets,
             "services": services,
             "pets": pets,
             "vet_filter": vet_id,
             "date_filter": filter_date,
+            "status_filter": status_filter,
+            "all_statuses": list(AppointmentStatus),
             "selected_vet": selected_vet,
             "book_date": parsed_book_date.isoformat(),
             "free_slots": [dt.strftime("%H:%M") for dt in free_slots],
-            "can_book": user.role in (UserRole.OWNER, UserRole.ADMIN),
+            "can_book": is_owner,
         },
     )
 

@@ -501,3 +501,22 @@ th {
     grid-template-columns: 1fr;
   }
 }
+
+@media print {
+  .topbar,
+  .footer,
+  .no-print,
+  details,
+  form,
+  .btn {
+    display: none !important;
+  }
+  body {
+    background: #ffffff;
+  }
+  .card,
+  .stat-card {
+    box-shadow: none;
+    border-color: #cbd5e1;
+  }
+}

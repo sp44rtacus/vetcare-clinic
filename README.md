@@ -4,7 +4,7 @@
 
 Проект выполняется в рамках практической работы по специальности **09.02.07 «Информационные системы и программирование»** (группа **ИСП 431**, студент **Ундун С. А.**).
 
-**Текущий статус:** `Релиз v1.0.0 + Full-Stack Web UI & SQLite` — подключены веб-интерфейс (**FastAPI + Jinja2 + CSS/JS**), постоянная база данных **SQLiteStorage**, загрузка `.env`, защита от записи в прошлое, улучшенный ролевой CLI (`--db`, выбор `1..N`), материалы защиты (День 15) и отчёт независимой экспертизы (День 16). Все **89 автотестов** и линтер `Ruff` (`0` замечаний) проходят в CI.
+**Текущий статус:** `Релиз v1.0.0 + Full-Stack Web UI & SQLite` — подключены веб-интерфейс (**FastAPI + Jinja2 + CSS/JS**), постоянная база данных **SQLiteStorage**, загрузка `.env`, защита от записи в прошлое, улучшенный ролевой CLI (`--db`, выбор `1..N`), материалы защиты (День 15) и отчёт независимой экспертизы (День 16). Все **90 автотестов** и линтер `Ruff` (`0` замечаний) проходят в CI.
 
 ---
 
@@ -144,7 +144,7 @@ vetcare-clinic/
 │       ├── database.py               # Постоянное хранилище SQLiteStorage (пользователи, ЭМКП, визиты, прививки)
 │       ├── app.py                  # Фасад интеграции VetCareApp (DI + Session Context + SQLite)
 │       └── main.py                 # Единая точка входа (--web / --demo / --interactive [--db])
-├── tests/                          # Автоматические и модульные тесты (pytest: 89 passed)
+├── tests/                          # Автоматические и модульные тесты (pytest: 90 passed)
 ├── .gitignore
 ├── CHANGELOG.md                    # Журнал изменений релиза v1.0.0
 ├── LICENSE
@@ -172,7 +172,7 @@ vetcare-clinic/
 - [x] **День 13:** Стратегия ветвления Git Flow (`GIT_WORKFLOW.md`), функциональные ветки, Pull Request `#1`, разрешение конфликта слияния, `CHANGELOG.md`, тег и GitHub Release `v1.0.0` (`75/75 passed`).
 - [x] **День 14:** Пользовательская документация (`USER_GUIDE.md`), инструкция по установке (`INSTALLATION_GUIDE.md`), диагностика ошибок (`TROUBLESHOOTING.md`), обновление `README.md` и проверка в чистой среде (`76/76 passed`).
 - [x] **День 15:** Презентация защиты (`Project_Presentation.pptx`, 15 слайдов), текст выступления (`Speech.docx`), 18 вопросов комиссии (`Defense_Questions.docx`), сценарий демонстрации, репетиция и финальная проверка (`77/77 passed`).
-- [x] **День 16 и доработка Full-Stack:** Веб-интерфейс FastAPI + Jinja2 (`--web`), постоянная БД `SQLiteStorage`, чтение `.env`, запрет записи в прошлое, строгая валидация email, ролевой CLI (`--db`, выбор `1..N`), отчёт экспертизы `practice/day16/Expert_Report.docx` (`89/89 passed`).
+- [x] **День 16 и доработка Full-Stack:** Веб-интерфейс FastAPI + Jinja2 (`--web`), постоянная БД `SQLiteStorage`, чтение `.env`, запрет записи в прошлое, строгая валидация email, ролевой CLI (`--db`, выбор `1..N`), отчёт экспертизы `practice/day16/Expert_Report.docx` (`90/90 passed`).
 
 ---
 
@@ -193,7 +193,7 @@ python src/vetcare/main.py --version                           # Вывод ве
 python -m ruff check src tests config                       # Статический анализ (0 замечаний)
 python src/vetcare/main.py                                    # Сквозной прогон 5 сценариев (--demo)
 python src/vetcare/main.py --interactive --db                  # Консольное меню с сохранением в vetcare.db
-python -m pytest -v --cov=src/vetcare --cov-branch            # Все 89 тестов + отчёт о покрытии
+python -m pytest -v --cov=src/vetcare --cov-branch            # Все 90 тестов + отчёт о покрытии
 ```
 
 **Демо-аккаунты веб-интерфейса (`--web`):**

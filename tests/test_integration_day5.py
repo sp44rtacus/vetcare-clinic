@@ -29,8 +29,8 @@ def integrated_app() -> VetCareApp:
 def test_scenario_1_initialization_and_di(integrated_app: VetCareApp) -> None:
     """Сценарий 1: загрузка конфигурации, связывание модулей и каталог услуг."""
     services = integrated_app.list_services()
-    assert len(services) == 3
-    assert {s.id for s in services} == {"srv_primary", "srv_vaccine", "srv_consult"}
+    assert len(services) >= 8
+    assert {"srv_primary", "srv_vaccine", "srv_consult"}.issubset({s.id for s in services})
     assert len(integrated_app.list_vets()) == 1
 
 

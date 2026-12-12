@@ -42,6 +42,7 @@ def pets_list(request: Request, q: str = Query("")):
         "pets.html",
         {
             "user": user,
+            "active_nav": "pets",
             "pets": pets,
             "query": q,
             "owners": owners,
@@ -124,6 +125,7 @@ def pet_detail(request: Request, pet_id: str):
         "pet_detail.html",
         {
             "user": user,
+            "active_nav": "pets",
             "pet": history["pet"],
             "owner": owner,
             "medical_records": list(reversed(history["medical_records"])),

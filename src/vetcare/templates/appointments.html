@@ -1,15 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Запись и расписание — VetCare{% endblock %}
+{% block title %}
+  {% if user.role == "OWNER" %}Онлайн-запись и визиты{% elif user.role == "VET" %}Мои приёмы — Врач{% else %}Регистратура клиники{% endif %} — VetCare
+{% endblock %}
 
 {% block content %}
 {% if can_book %}
 <section class="card">
-  <h2 class="card-title">Запись на приём (шаг сетки 30 минут, 09:00–20:00)</h2>
+  <h2 class="card-title">Онлайн-запись к специалисту</h2>
   {% if pets %}
   <form method="post" action="/appointments/book">
     <div class="form-grid">
       <div class="form-group">
-        <label for="book-pet-id">Питомец</label>
+        <label for="book-pet-id">1. Ваш питомец</label>
         <select id="book-pet-id" name="pet_id" required>
           {% for pet in pets %}
             <option value="{{ pet.id }}">{{ pet.name }} ({{ pet.species }})</option>
@@ -17,17 +19,7 @@
         </select>
       </div>
       <div class="form-group">
-        <label for="book-vet-id">Ветеринарный врач</label>
-        <select id="book-vet-id" name="vet_id" required>
-          {% for vet in vets %}
-            <option value="{{ vet.id }}" {% if vet.id == selected_vet %}selected{% endif %}>
-              {{ vet.full_name }}
-            </option>
-          {% endfor %}
-        </select>
-      </div>
-      <div class="form-group">
-        <label for="book-service-id">Услуга</label>
+        <label for="book-service-id">2. Услуга</label>
         <select id="book-service-id" name="service_id" required>
           {% for srv in services %}
             <option value="{{ srv.id }}">{{ srv.title }} — {{ srv.price }} ₽</option>
@@ -35,13 +27,24 @@
         </select>
       </div>
       <div class="form-group">
-        <label for="book-slot-date">Дата приёма</label>
+        <label for="book-vet-id">3. Специалист</label>
+        <select id="book-vet-id" name="vet_id" required>
+          {% for vet in vets %}
+            {% set vp = get_vet_profile(vet.email) %}
+            <option value="{{ vet.id }}" {% if vet.id == selected_vet %}selected{% endif %}>
+              {{ vet.full_name }} ({{ vp.specialty }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="book-slot-date">4. Дата визита</label>
         <input id="book-slot-date" name="slot_date" type="date" required min="{{ today_iso }}" value="{{ book_date }}">
       </div>
     </div>
 
     <div class="form-group">
-      <label>Свободные слоты врача (выберите время)</label>
+      <label>5. Доступное время приёма (шаг 30 мин, 09:00–20:00)</label>
       <input
         id="book-slot-time"
         name="slot_time"
@@ -50,9 +53,9 @@
       >
       <div id="slot-status-text" class="muted">
         {% if free_slots %}
-          Выбранное время: {{ free_slots[0] }} (доступно слотов: {{ free_slots|length }})
+          Выбранное время: {{ free_slots[0] }} (доступно окон: {{ free_slots|length }})
         {% else %}
-          Нет свободных слотов на выбранную дату.
+          На выбранную дату свободного времени нет. Выберите другую дату.
         {% endif %}
       </div>
       <div id="slots-grid" class="slots-grid">
@@ -72,11 +75,11 @@
       <label for="book-notes">Комментарий / повод обращения</label>
       <input id="book-notes" name="notes" type="text" placeholder="Например: плановый осмотр или прививка">
     </div>
-    <button class="btn btn-primary" type="submit">Записаться на выбранный слот</button>
+    <button class="btn btn-primary" type="submit">Подтвердить запись</button>
   </form>
   {% else %}
     <p class="muted">
-      Сначала <a href="/pets">создайте электронную карту питомца</a>, чтобы записаться на приём.
+      Сначала <a href="/pets">создайте карту питомца</a>, чтобы записаться на приём.
     </p>
   {% endif %}
 </section>
@@ -84,16 +87,35 @@
 
 <section class="card">
   <h2 class="card-title">
-    <span>Журнал записей на приём</span>
+    <span>
+      {% if user.role == "OWNER" %}
+        Мои записи на приём
+      {% elif user.role == "VET" %}
+        Очередь моих приёмов (кабинет врача)
+      {% else %}
+        Регистратура: журнал записей клиники
+      {% endif %}
+    </span>
     <span class="badge badge-blue">Записей: {{ rows|length }}</span>
   </h2>
 
+  {% if user.role in ("ADMIN", "VET") %}
   <form method="get" action="/appointments" class="actions-inline" style="margin-bottom: 14px;">
+    {% if user.role == "ADMIN" %}
     <select name="vet_id" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px;">
       <option value="">Все врачи</option>
       {% for vet in vets %}
         <option value="{{ vet.id }}" {% if vet.id == vet_filter %}selected{% endif %}>
           {{ vet.full_name }}
+        </option>
+      {% endfor %}
+    </select>
+    {% endif %}
+    <select name="status_filter" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px;">
+      <option value="">Все статусы</option>
+      {% for st in all_statuses %}
+        <option value="{{ st.value }}" {% if st.value == status_filter %}selected{% endif %}>
+          {{ status_labels[st] }}
         </option>
       {% endfor %}
     </select>
@@ -104,10 +126,11 @@
       style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px;"
     >
     <button class="btn btn-sm btn-secondary" type="submit">Фильтровать</button>
-    {% if vet_filter or date_filter %}
+    {% if vet_filter or date_filter or status_filter %}
       <a class="btn btn-sm btn-secondary" href="/appointments">Сбросить</a>
     {% endif %}
   </form>
+  {% endif %}
 
   {% if rows %}
   <div class="table-wrap">
@@ -115,8 +138,8 @@
       <thead>
         <tr>
           <th>Дата и время</th>
-          <th>Питомец / Владелец</th>
-          <th>Врач и услуга</th>
+          <th>Питомец{% if user.role != "OWNER" %} / Владелец{% endif %}</th>
+          <th>Специалист и услуга</th>
           <th>Статус</th>
           <th>Действия</th>
         </tr>
@@ -131,8 +154,10 @@
           </td>
           <td>
             <a href="/pets/{{ row.pet.id }}"><strong>{{ row.pet.name }}</strong></a>
-            ({{ row.pet.species }})<br>
-            <span class="muted">{{ row.owner.full_name }}</span>
+            ({{ row.pet.species }})
+            {% if user.role != "OWNER" %}
+              <br><span class="muted">{{ row.owner.full_name }}</span>
+            {% endif %}
           </td>
           <td>
             <strong>{{ row.vet.full_name }}</strong><br>

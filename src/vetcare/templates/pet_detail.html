@@ -5,7 +5,10 @@
 <section class="card">
   <h2 class="card-title">
     <span>Электронная карта: {{ pet.name }} ({{ pet.species }})</span>
-    <a class="btn btn-sm btn-secondary" href="/pets">Назад к списку</a>
+    <span class="actions-inline no-print">
+      <button type="button" class="btn btn-sm btn-secondary" onclick="window.print()">Распечатать карту</button>
+      <a class="btn btn-sm btn-secondary" href="/pets">Назад к списку</a>
+    </span>
   </h2>
   <div class="stats-row" style="margin-bottom: 12px;">
     <div class="stat-card">

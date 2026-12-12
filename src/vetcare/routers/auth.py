@@ -35,7 +35,7 @@ def _set_auth_cookie(response: RedirectResponse, token: str) -> RedirectResponse
 def login_page(request: Request):
     """Страница входа в систему и быстрого демо-переключения ролей."""
     state = get_web_state(request)
-    return render_page(request, state, "login.html", {})
+    return render_page(request, state, "login.html", {"active_nav": "login"})
 
 
 @router.post("/login")
@@ -55,7 +55,7 @@ def login_submit(
             request,
             state,
             "login.html",
-            {"err_override": exc.user_message, "last_email": email},
+            {"err_override": exc.user_message, "last_email": email, "active_nav": "login"},
             status_code=400,
         )
 
@@ -85,7 +85,7 @@ def demo_login(request: Request, demo_role: str = Form("owner")):
 def register_page(request: Request):
     """Страница регистрации нового владельца питомца."""
     state = get_web_state(request)
-    return render_page(request, state, "register.html", {})
+    return render_page(request, state, "register.html", {"active_nav": "register"})
 
 
 @router.post("/register")
